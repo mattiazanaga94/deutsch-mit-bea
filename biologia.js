@@ -530,6 +530,7 @@ function bioHub(a, b) {
   if (a === "quiz") return bioQuiz();
   if (a === "orale") return bioOral(b);
   if (a === "ordine") return bioOrder();
+  if (a === "ia") return bioAIView();
   if (a === "test") {
     const items = shuffle(shuffle(bioPool().filter(bioWritable)).slice(0, 6).map(bioWriteItem)
       .concat(shuffle(bioPool().filter(v => isNoun(v) && bioPlural(v))).slice(0, 4).map(bioPlItem))
@@ -555,6 +556,7 @@ function bioHub(a, b) {
     </div>
     <div class="sec"><h3>Slide Lezione 1</h3></div>
     <div class="mods">
+      ${mod("biologia/ia", "sparkles", "Esame orale con l'IA", "Il professore ti interroga e ti corregge", "#d6336c")}
       ${mod("biologia/orale", "mic", "Domande d'esame", BIO_ORAL.length + " domande con risposta dalle slide", "#ff375f")}
       ${mod("biologia/quiz", "checksq", "Quiz sulle slide", BIO_QUIZ.length + " domande a scelta multipla", "#0071e3")}
       ${mod("biologia/slide", "edit", "Completa le slide", BIO_CLOZE.length + " frasi delle slide con lacune", "#30b06a")}
@@ -712,4 +714,84 @@ function bioOrder() {
     });
   };
   draw();
+}
+
+// ===== Simulazione d'esame orale con l'IA (Gemini) =====
+// L'IA usa SOLO il materiale qui sotto (slide + vocabolario), mai conoscenze esterne.
+function bioSource(mode) {
+  const slides = BIO_ORAL.map(o => `F: ${o.q}\nA: ${o.a.join(" ")}`).join("\n\n") + "\n\n" + BIO_CLOZE.map(c => c.s.replace(/\{([^}|]+)[^}]*\}/g, "$1")).join("\n");
+  const voc = [1, 2, 3, 4, 5].map(l => `Lektion ${l} (${BIO_LESSONS[l]}):\n` + BIO_VOC.filter(v => v[3] === l).map(v => `${v[0]}${v[1] && v[1] !== "–" ? " (Pl. " + v[1] + ")" : ""} = ${v[2]}`).join("; ")).join("\n\n");
+  return mode === "voc" ? `WORTSCHATZ (Lektionen 1-5):\n${voc}` : `FOLIEN LEKTION 1 (Prof. Wagensommer):\n${slides}\n\nWORTSCHATZ (Lektionen 1-5):\n${voc}`;
+}
+const BIO_AI_SYS = mode => `Du bist Prüfer in der mündlichen Prüfung «Didaktik der Biologie und der Chemie: inhaltliche Vertiefung» (Prof. Wagensommer, Universität Bozen, Bildungswissenschaften für den Primarbereich). Die Prüfung ist auf Deutsch; die Studentin ist Italienerin (Deutsch B1-B2).
+STRENGE REGEL: Verwende AUSSCHLIESSLICH das folgende Kursmaterial. Füge KEINE Fakten, Beispiele, Definitionen oder Fachbegriffe hinzu, die nicht im Material stehen. Bewerte den Inhalt nur danach, was im Material steht.
+${mode === "voc" ? "Stelle nur Fragen zum Wortschatz: deutsches Wort mit Artikel und Plural nennen, Übersetzung, Begriffe einer Lektion aufzählen oder in einem Satz verwenden. Keine inhaltlichen Erklärungen, die nicht im Material stehen." : "Stelle Fragen wie in einer echten mündlichen Prüfung zu den Inhalten der Folien (Definitionen, Ursachen, Folgen, Beispiele, Experiment, Methode) und nutze den Wortschatz."}
+Erklärungen und Bewertungen für die Studentin auf Italienisch; Fragen, Musterantworten und Korrekturen auf Deutsch. Antworte nur mit gültigem JSON ohne Markdown.
+
+${bioSource(mode)}`;
+
+let bioAI = { mode: "slide", turns: [], cur: null, busy: false };
+async function bioAINext(follow) {
+  const asked = bioAI.turns.map(t => t.q).join(" | ");
+  bioAI.busy = true; bioAIView();
+  try {
+    if (follow) bioAI.cur = { q: follow, it: "" };
+    else {
+      const r = await gemini(`Stelle die nächste Prüfungsfrage. Wiederhole keine dieser bereits gestellten Fragen: ${asked || "(keine)"}.
+JSON: {"frage": "Frage auf Deutsch", "frage_it": "traduzione italiana", "thema": "Thema kurz"}`, BIO_AI_SYS(bioAI.mode), true, false, 1);
+      bioAI.cur = { q: String(r.frage || ""), it: String(r.frage_it || ""), t: String(r.thema || "") };
+    }
+    bioAI.busy = false; bioAIView(); speak(bioAI.cur.q);
+  } catch (e) { bioAI.busy = false; aiError("Esame orale con l'IA", e, () => bioAINext(follow)); }
+}
+async function bioAICheck(answer) {
+  const q = bioAI.cur; bioAI.busy = true; bioAIView(answer);
+  try {
+    const r = await gemini(`Frage: ${q.q}
+Antwort der Studentin (evtl. per Spracherkennung diktiert, ignoriere daher fehlende Satzzeichen): ${answer}
+Bewerte streng, aber fair, nur anhand des Kursmaterials.
+JSON: {"note": Zahl 0-10 (Inhalt und Sprache zusammen), "inhalt_it": "cosa è giusto, cosa manca o è sbagliato rispetto alle slide (in italiano, 2-4 frasi)", "fehler": [{"falsch": "...", "richtig": "...", "warum_it": "spiegazione breve"}], "musterantwort": "Musterantwort auf Deutsch, 3-5 Sätze, nur mit Inhalten aus dem Material", "nachfrage": "eine kurze Nachfrage des Prüfers auf Deutsch zum selben Thema oder leer"}`, BIO_AI_SYS(bioAI.mode), true, true, 0.3);
+    const ev = { note: Math.max(0, Math.min(10, +r.note || 0)), inhalt: String(r.inhalt_it || ""), fehler: arr(r.fehler).slice(0, 8), muster: String(r.musterantwort || ""), nach: String(r.nachfrage || "") };
+    bioAI.turns.push({ q: q.q, it: q.it, a: answer, ev }); bioAI.cur = null; bioAI.busy = false;
+    addXP(Math.round(ev.note)); bioAIView();
+  } catch (e) { bioAI.busy = false; bioAIView(answer); toast(aiMsg(e)); }
+}
+function bioAIView(draft) {
+  const turns = bioAI.turns, last = turns[turns.length - 1], avg = turns.length ? (turns.reduce((s, t) => s + t.ev.note, 0) / turns.length).toFixed(1) : null;
+  const evHTML = t => `<div class="card"><span class="tag">DOMANDA</span><p style="margin:6px 0 2px"><b>${esc(t.q)}</b></p>${t.it ? `<small class="muted">${esc(t.it)}</small>` : ""}
+    <p class="muted" style="margin:10px 0 0"><b>La tua risposta:</b> ${esc(t.a)}</p>
+    <div class="row" style="margin-top:12px"><span class="badge ${t.ev.note >= 6 ? "ok" : ""}">Voto ${t.ev.note}/10</span></div>
+    <p class="theory" style="margin:10px 0 0">${md(t.ev.inhalt)}</p>
+    ${t.ev.fehler.length ? `<h4 style="margin:14px 0 6px">Errori di lingua</h4>${t.ev.fehler.map(f => `<div class="vocab"><div style="flex:1"><s class="muted">${esc(f.falsch)}</s> → <b>${esc(f.richtig)}</b><br><small class="muted">${esc(f.warum_it)}</small></div></div>`).join("")}` : ""}
+    ${t.ev.muster ? `<h4 style="margin:14px 0 6px">Risposta modello</h4><div class="vocab"><span style="flex:1">${esc(t.ev.muster)}</span>${sayBtn(t.ev.muster)}</div>` : ""}</div>`;
+  let body;
+  if (!bioAI.cur && !turns.length && !bioAI.busy) {
+    body = `<div class="card"><h2 style="margin-top:0">Simulazione d'esame orale</h2>
+      <p class="muted">L'IA fa la parte del professore: ti fa una domanda, tu rispondi a voce o per iscritto in tedesco, e lei ti corregge contenuto e lingua. Usa solo le slide e il vocabolario del corso, niente di esterno.</p>
+      <div class="row" style="margin-top:8px">${seg("bam", ["Slide + vocabolario", "Solo vocabolario"], bioAI.mode === "voc" ? "Solo vocabolario" : "Slide + vocabolario")}</div>
+      <div class="row" style="margin-top:16px"><button class="btn lg" id="start">${ic("play")} Inizia l'esame</button></div></div>`;
+  } else {
+    body = `${avg ? `<div class="row" style="margin-bottom:12px"><span class="tag">${turns.length} domande · media ${avg}/10</span><span class="spacer"></span><button class="btn ghost" id="restart">${ic("refresh")} Ricomincia</button></div>` : ""}
+      ${turns.slice(0, -1).length ? `<details class="card acc"><summary><h3 style="margin:0">Domande precedenti</h3>${ic("right")}</summary>${turns.slice(0, -1).map(evHTML).join("")}</details>` : ""}
+      ${!bioAI.cur && last ? evHTML(last) : ""}
+      ${bioAI.cur ? `<div class="card"><span class="tag">IL PROFESSORE CHIEDE${bioAI.cur.t ? " · " + esc(bioAI.cur.t.toUpperCase()) : ""}</span>
+        <div class="prompt" style="margin:10px 0 4px;font-size:1.3rem">${esc(bioAI.cur.q)}</div>${bioAI.cur.it ? `<small class="muted">${esc(bioAI.cur.it)}</small>` : ""}
+        <div class="row" style="margin-top:10px"><button class="btn ghost" data-say="${esc(bioAI.cur.q)}">${ic("volume")} Riascolta</button></div>
+        <textarea class="answer" id="msg" rows="5" style="margin-top:12px" placeholder="Rispondi in tedesco, a voce o scrivendo…">${esc(draft || "")}</textarea>
+        <div class="row" style="margin-top:10px"><button class="btn" id="mic">${ic("mic")} Parla</button><span class="spacer"></span><button class="btn ghost" id="skip">Salta</button><button class="btn" id="send" ${bioAI.busy ? "disabled" : ""}>${ic("send")} ${bioAI.busy ? "Correggo…" : "Invia la risposta"}</button></div><small class="muted" id="mhint"></small></div>`
+      : bioAI.busy ? `<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div><small class="muted">Il professore sta pensando…</small></div>`
+      : `<div class="row">${last && last.ev.nach ? `<button class="btn" id="follow">${ic("chat")} Rispondi alla domanda di approfondimento</button>` : ""}<button class="btn ${last && last.ev.nach ? "ghost" : ""}" id="next">${ic("right")} Nuova domanda</button></div>
+        ${last && last.ev.nach ? `<p class="muted" style="margin-top:8px">Approfondimento: «${esc(last.ev.nach)}»</p>` : ""}`}`;
+  }
+  view("Esame orale con l'IA", body, { back: true, crumb: "Biologia", nav: "biologia", keepScroll: !!bioAI.cur });
+  bindSeg("bam", v => { bioAI.mode = v === "Solo vocabolario" ? "voc" : "slide"; bioAIView(); });
+  if ($("start")) $("start").onclick = () => bioAINext();
+  if ($("restart")) $("restart").onclick = () => { bioAI = { mode: bioAI.mode, turns: [], cur: null, busy: false }; bioAIView(); };
+  if ($("next")) $("next").onclick = () => bioAINext();
+  if ($("follow")) $("follow").onclick = () => bioAINext(last.ev.nach);
+  if ($("skip")) $("skip").onclick = () => bioAINext();
+  if ($("send")) {
+    const dk = dictate($("mic"), $("msg"), { hint: "mhint" }); cleanup.push(() => dk.stop());
+    $("send").onclick = () => { if (dk.active) dk.stop(); const t = $("msg").value.trim(); if (t.length < 3) return toast("Scrivi o di' la tua risposta."); if (!bioAI.busy) bioAICheck(t); };
+  }
 }
