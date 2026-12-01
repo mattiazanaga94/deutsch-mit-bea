@@ -381,7 +381,7 @@ function runCloze(title, items, opt = {}) {
       const pct = total ? Math.round(score / total * 100) : 0, xp = Math.round(score * 2.5); addXP(xp);
       view("Risultato", `<div class="card result"><div class="big-num">${pct}%</div><h2 style="margin-top:8px">${pct >= 90 ? "Eccellente" : pct >= 70 ? "Buon lavoro" : "Continua così"}</h2><p class="muted">${score} lacune corrette su ${total} · +${xp} punti</p></div>
         ${wrong.length ? `<div class="card"><h3>Da rivedere</h3>${wrong.map(w => `<div class="vocab"><div><b>${md(w.s.replace(/\{([^}|]+)[^}]*\}/g, "**$1**"))}</b><br><small class="muted">${esc(w.x || "")}</small></div>${sayBtn(w.s.replace(/\{([^}|]+)[^}]*\}/g, "$1").replace(/^– /, ""))}</div>`).join("")}</div>` : ""}
-        <div class="row"><button class="btn" data-go="${opt.again}">${ic("refresh")} Ancora</button><button class="btn ghost" data-go="${opt.back || "prep"}">Torna agli esercizi</button></div>`, { back: true, nav: "pratica" });
+        <div class="row"><button class="btn" data-go="${opt.again}">${ic("refresh")} Ancora</button><button class="btn ghost" data-go="${opt.back || "prep"}">Torna agli esercizi</button></div>`, { back: true, nav: opt.nav || "pratica" });
       if (pct >= 90) confetti(); return;
     }
     const it = items[i];
@@ -390,7 +390,7 @@ function runCloze(title, items, opt = {}) {
       <p class="cloze">${clozeHTML(it)}</p>
       <p class="muted" style="margin:0">${esc(it.it || "")}</p>
       <div class="row" style="margin-top:16px"><button class="btn" id="chk">Controlla</button><button class="btn ghost" id="sol">Mostra soluzione</button><span class="spacer"></span><span class="tag"><span class="kbd">Invio</span> controlla / avanti</span></div>
-      <div id="fb" class="feedback"></div></div>`, { back: true, crumb: opt.crumb || "Verbi con preposizione", nav: "pratica" });
+      <div id="fb" class="feedback"></div></div>`, { back: true, crumb: opt.crumb || "Verbi con preposizione", nav: opt.nav || "pratica" });
     const gaps = [...$app.querySelectorAll("input.gap")];
     if (gaps[0]) gaps[0].focus();
     let done = false;
