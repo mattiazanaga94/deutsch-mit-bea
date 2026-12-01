@@ -484,9 +484,13 @@ function bioMark(de, ok) {
   else { s.ko++; s.box = 0; s.due = today(); }
   S.bio[de] = s; save();
 }
-const bioPool = () => { const l = S.bioL || "Tutte"; return BIO_VOC.filter(v => l === "Tutte" || v[3] === +l.replace(/\D/g, "")); };
+let bioL = 1;
+const bioOf = x => (x.L || 1) === bioL;
+const bioBase = () => "biologia/" + bioL;
+const bioPool = () => BIO_VOC.filter(v => v[3] === bioL);
+const bioHasSlides = l => BIO_ORAL.some(o => (o.L || 1) === l);
 const bioKnown = pool => pool.filter(v => (bioSt(v[0]) || {}).box >= 3).length;
-const bioWeak = () => BIO_VOC.filter(v => { const s = bioSt(v[0]); return s && s.ko && s.box < 2; });
+const bioWeak = () => bioPool().filter(v => { const s = bioSt(v[0]); return s && s.ko && s.box < 2; });
 const bioDue = pool => pool.filter(v => { const s = bioSt(v[0]); return s && s.due <= today(); });
 const ART_RE = /^(der|die|das) (.+)$/;
 const isNoun = v => ART_RE.test(v[0]) && !v[0].includes(" / ") && !/\(Pl\.\)/.test(v[0]);
@@ -518,52 +522,66 @@ function bioPlItem(v) {
   return { s: `${v[0]} → die {${p}}`, it: v[2], hint: "Lezione " + v[3], task: "SCRIVI IL PLURALE", x: `${v[0]} · Pl. die ${p}`, mark: ok => bioMark(v[0], ok) };
 }
 const bioSlideItem = c => Object.assign({}, c, { hint: "Slide · " + c.t, task: "COMPLETA LA FRASE DELLA SLIDE" });
-const BIO_OPT = (again, task) => ({ again: "biologia/" + again, crumb: "Biologia", back: "biologia", nav: "biologia", task });
+const BIO_OPT = (again, task) => ({ again: bioBase() + "/" + again, crumb: "Biologia · Lezione " + bioL, back: bioBase(), nav: "biologia", task });
 
-function bioHub(a, b) {
+function bioHub(a, b, c) {
+  if (a === "ia") return bioAIView();
+  if (/^[1-5]$/.test(a || "")) { bioL = +a; return bioLesson(b, c); }
+  const cards = [1, 2, 3, 4, 5].map(l => {
+    const pool = BIO_VOC.filter(v => v[3] === l), known = pool.filter(v => (bioSt(v[0]) || {}).box >= 3).length, sl = bioHasSlides(l);
+    return `<button class="mod" data-go="biologia/${l}"><span class="chip" style="--c:${sl ? "#30b06a" : "#8e8e93"}">${ic(sl ? "book" : "library")}</span><b>Lezione ${l}</b><small>${esc(BIO_LESSONS[l])}<br>${pool.length} parole · ${known} consolidate${sl ? " · slide" : " · solo vocabolario"}</small><span class="go">${ic("right")}</span></button>`;
+  }).join("");
+  view("Biologia", `
+    <div class="card"><div class="row"><span class="chip lg" style="--c:#30b06a">${ic("lightbulb")}</span><div style="flex:1"><h2 style="margin:0">Biologia · esame orale</h2>
+      <small class="muted">Didaktik der Biologie und der Chemie · Prof. Wagensommer · solo i contenuti di slide e vocabolario</small></div></div>
+      <p class="muted" style="margin:14px 0 0">Studia una lezione alla volta: ogni lezione ha flashcard, esercizi e, dove ci sono le slide, domande d'esame, quiz e frasi da completare.</p></div>
+    <div class="sec"><h3>Lezioni</h3></div>
+    <div class="mods">${cards}</div>
+    <div class="sec"><h3>Simulazione d'esame</h3></div>
+    <div class="mods">${mod("biologia/ia", "sparkles", "Esame orale con l'IA", "Il professore ti interroga e ti corregge", "#d6336c")}</div>`, { nav: "biologia" });
+}
+function bioLesson(a, b) {
+  const B = bioBase(), cloze = BIO_CLOZE.filter(bioOf), quiz = BIO_QUIZ.filter(bioOf), oral = BIO_ORAL.filter(bioOf), order = BIO_ORDER.filter(bioOf), slides = oral.length > 0;
   if (a === "lista") return bioList();
   if (a === "card") return bioCards(b);
   if (a === "articolo") return bioArticle();
   if (a === "scrivi") return runCloze("Scrivi in tedesco", shuffle(b === "errori" ? bioWeak() : bioPool()).filter(bioWritable).slice(0, 12).map(bioWriteItem), BIO_OPT("scrivi" + (b ? "/" + b : "")));
   if (a === "plurale") return runCloze("Il plurale", shuffle(bioPool().filter(v => isNoun(v) && bioPlural(v))).slice(0, 12).map(bioPlItem), BIO_OPT("plurale"));
-  if (a === "slide") return runCloze("Completa le slide", shuffle(BIO_CLOZE).slice(0, 12).map(bioSlideItem), BIO_OPT("slide"));
-  if (a === "quiz") return bioQuiz();
-  if (a === "orale") return bioOral(b);
-  if (a === "ordine") return bioOrder();
-  if (a === "ia") return bioAIView();
+  if (a === "slide") return runCloze("Completa le slide", shuffle(cloze).slice(0, 12).map(bioSlideItem), BIO_OPT("slide"));
+  if (a === "quiz") return bioQuiz(quiz);
+  if (a === "orale") return bioOral(b, oral);
+  if (a === "ordine") return bioOrder(order);
   if (a === "test") {
-    const items = shuffle(shuffle(bioPool().filter(bioWritable)).slice(0, 6).map(bioWriteItem)
-      .concat(shuffle(bioPool().filter(v => isNoun(v) && bioPlural(v))).slice(0, 4).map(bioPlItem))
-      .concat(shuffle(BIO_CLOZE).slice(0, 6).map(bioSlideItem)));
-    return runCloze("Test misto Biologia", items, BIO_OPT("test"));
+    const items = shuffle(shuffle(bioPool().filter(bioWritable)).slice(0, slides ? 6 : 10).map(bioWriteItem)
+      .concat(shuffle(bioPool().filter(v => isNoun(v) && bioPlural(v))).slice(0, slides ? 4 : 6).map(bioPlItem))
+      .concat(shuffle(cloze).slice(0, 6).map(bioSlideItem)));
+    return runCloze("Test misto · Lezione " + bioL, items, BIO_OPT("test"));
   }
-  const pool = bioPool(), known = bioKnown(pool), due = bioDue(pool).length, weak = bioWeak().length, lv = S.bioL || "Tutte";
-  view("Biologia", `
-    <div class="card"><div class="row"><span class="chip lg" style="--c:#30b06a">${ic("lightbulb")}</span><div style="flex:1"><h2 style="margin:0">Biologia · esame orale</h2>
-      <small class="muted">Didaktik der Biologie und der Chemie · Prof. Wagensommer · solo vocabolario Lezioni 1-5 e slide Lezione 1</small></div></div>
-      <div class="row" style="margin-top:14px">${seg("biol", ["Tutte", "L1", "L2", "L3", "L4", "L5"], lv)}</div>
-      <p class="muted" style="margin:10px 0 0">${lv === "Tutte" ? "Tutte le lezioni" : "Lezione " + lv.slice(1) + " · " + BIO_LESSONS[lv.slice(1)]}: ${pool.length} parole · ${known} consolidate${due ? ` · ${due} da ripassare` : ""}</p>
+  const pool = bioPool(), known = bioKnown(pool), due = bioDue(pool).length, weak = bioWeak().length;
+  view("Lezione " + bioL, `
+    <div class="card"><div class="row"><span class="chip lg" style="--c:#30b06a">${ic("book")}</span><div style="flex:1"><h2 style="margin:0">Lezione ${bioL}</h2>
+      <small class="muted">${esc(BIO_LESSONS[bioL])}</small></div></div>
+      <p class="muted" style="margin:12px 0 0">${pool.length} parole · ${known} consolidate${due ? ` · ${due} da ripassare` : ""}${slides ? ` · ${oral.length} domande d'esame` : " · slide non ancora caricate"}</p>
       <div class="progress thin" style="margin-top:10px"><i style="width:${pool.length ? known / pool.length * 100 : 0}%"></i></div></div>
+    ${slides ? `<div class="sec"><h3>Slide</h3></div>
+    <div class="mods">
+      ${mod(B + "/orale", "mic", "Domande d'esame", oral.length + " domande con risposta dalle slide", "#ff375f")}
+      ${mod(B + "/quiz", "checksq", "Quiz sulle slide", quiz.length + " domande a scelta multipla", "#0071e3")}
+      ${mod(B + "/slide", "edit", "Completa le slide", cloze.length + " frasi delle slide con lacune", "#30b06a")}
+      ${order.length ? mod(B + "/ordine", "grid", "Metti in ordine", order.map(o => o.t).join(" · "), "#e8590c") : ""}
+    </div>` : ""}
     <div class="sec"><h3>Vocabolario</h3></div>
     <div class="mods">
-      ${mod("biologia/lista", "library", "Elenco parole", "Tedesco, plurale, italiano · con voce", "#5e5ce6")}
-      ${mod("biologia/card/de", "layers", "Flashcard tedesco → italiano", "die Gattung → il genere", "#0071e3")}
-      ${mod("biologia/card/it", "layers", "Flashcard italiano → tedesco", "il genere → die Gattung", "#bf5af2")}
-      ${mod("biologia/articolo", "checksq", "der, die o das?", "L'articolo giusto per ogni sostantivo", "#e8590c")}
-      ${mod("biologia/scrivi", "pen", "Scrivi in tedesco", "Completa con articolo e parola", "#30b06a")}
-      ${mod("biologia/plurale", "pen", "Il plurale", "der Lebensraum → die Lebensräume", "#0d9488")}
-      ${weak ? mod("biologia/scrivi/errori", "refresh", "Ripassa gli errori", weak + " parole sbagliate di recente", "#ff375f") : ""}
+      ${mod(B + "/lista", "library", "Elenco parole", "Tedesco, plurale, italiano · con voce", "#5e5ce6")}
+      ${mod(B + "/card/de", "layers", "Flashcard tedesco → italiano", "Leggi il tedesco, ricorda l'italiano", "#0071e3")}
+      ${mod(B + "/card/it", "layers", "Flashcard italiano → tedesco", "Di' la parola con l'articolo", "#bf5af2")}
+      ${mod(B + "/articolo", "checksq", "der, die o das?", "L'articolo giusto per ogni sostantivo", "#e8590c")}
+      ${mod(B + "/scrivi", "pen", "Scrivi in tedesco", "Completa con articolo e parola", "#30b06a")}
+      ${mod(B + "/plurale", "pen", "Il plurale", "Scrivi la forma plurale", "#0d9488")}
+      ${weak ? mod(B + "/scrivi/errori", "refresh", "Ripassa gli errori", weak + " parole sbagliate di recente", "#ff375f") : ""}
     </div>
-    <div class="sec"><h3>Slide Lezione 1</h3></div>
-    <div class="mods">
-      ${mod("biologia/ia", "sparkles", "Esame orale con l'IA", "Il professore ti interroga e ti corregge", "#d6336c")}
-      ${mod("biologia/orale", "mic", "Domande d'esame", BIO_ORAL.length + " domande con risposta dalle slide", "#ff375f")}
-      ${mod("biologia/quiz", "checksq", "Quiz sulle slide", BIO_QUIZ.length + " domande a scelta multipla", "#0071e3")}
-      ${mod("biologia/slide", "edit", "Completa le slide", BIO_CLOZE.length + " frasi delle slide con lacune", "#30b06a")}
-      ${mod("biologia/ordine", "grid", "Metti in ordine", "Metodo scientifico e Forschungskreis", "#e8590c")}
-      ${mod("biologia/test", "grad", "Test misto", "Vocabolario + slide, 16 frasi", "#b8860b")}
-    </div>`, { nav: "biologia" });
-  bindSeg("biol", v => { S.bioL = v; save(); bioHub(); });
+    <div class="sec"><h3>Verifica</h3></div>
+    <div class="mods">${mod(B + "/test", "grad", "Test misto", slides ? "Vocabolario + slide, 16 frasi" : "Vocabolario, 16 frasi", "#b8860b")}${mod("biologia/ia", "sparkles", "Esame orale con l'IA", "Il professore ti interroga", "#d6336c")}</div>`, { back: true, crumb: "Biologia · Lezione " + bioL, nav: "biologia" });
 }
 
 let bioQ = "";
@@ -574,7 +592,7 @@ function bioList() {
     $("bl").innerHTML = groups.map(([l, vs]) => `<div class="card"><h3 style="margin-top:0">Lezione ${l} <small class="muted">· ${esc(BIO_LESSONS[l])}</small></h3>
       ${vs.map(v => { const st = bioSt(v[0]), pl = bioPlLabel(v); return `<div class="vocab"><div style="flex:1"><b>${esc(v[0])}</b>${pl ? ` <small class="muted">· Pl. ${esc(pl)}</small>` : ""}${st && st.box >= 3 ? ` <span class="badge ok">${ic("check")}</span>` : ""}<br><small>${esc(v[2])}</small></div>${sayBtn(v[0])}</div>`; }).join("")}</div>`).join("") || `<div class="card empty">${ic("search")}<p>Nessuna parola trovata.</p></div>`;
   };
-  view("Vocabolario di biologia", `<div class="card"><div class="search"><input class="answer" id="bq" placeholder="Cerca in tedesco o in italiano…" value="${esc(bioQ)}" autocomplete="off">${ic("search")}</div></div><div id="bl"></div>`, { back: true, crumb: "Biologia", nav: "biologia" });
+  view("Vocabolario di biologia", `<div class="card"><div class="search"><input class="answer" id="bq" placeholder="Cerca in tedesco o in italiano…" value="${esc(bioQ)}" autocomplete="off">${ic("search")}</div></div><div id="bl"></div>`, { back: true, crumb: "Biologia · Lezione " + bioL, nav: "biologia" });
   $("bq").oninput = e => { bioQ = e.target.value; draw(); };
   draw();
 }
@@ -587,7 +605,7 @@ function bioCards(dir) {
   if (!cards.length) return emptyState("Flashcard", "Nessuna parola in questo mazzo.");
   const total = cards.length, missed = new Set(); let i = 0, known = 0;
   const draw = () => {
-    if (i >= cards.length) { const xp = 6 + known * 2; addXP(xp); return finished("Mazzo completato", `${known} su ${total} giuste al primo colpo`, xp, "biologia/card/" + (dir || "de")); }
+    if (i >= cards.length) { const xp = 6 + known * 2; addXP(xp); return finished("Mazzo completato", `${known} su ${total} giuste al primo colpo`, xp, bioBase() + "/card/" + (dir || "de")); }
     const v = cards[i], pl = bioPlLabel(v);
     const de = `${esc(v[0])}${pl ? `<br><small style="font-size:.9rem;opacity:.8">Pl. ${esc(pl)}</small>` : ""}`;
     view("Flashcard Biologia", `${stepbar(i, cards.length)}
@@ -595,7 +613,7 @@ function bioCards(dir) {
         <div class="face back"><span class="tag" style="color:#fff;opacity:.8">${itde ? "TEDESCO" : "ITALIANO"}</span><div class="prompt" style="margin-top:10px;font-size:1.5rem">${itde ? de : esc(v[2])}</div><small>${itde ? esc(v[2]) : esc(v[0])}</small></div></div></div>
       <div class="row" style="justify-content:center"><button class="btn ghost" data-say="${esc(v[0])}">${ic("volume")} Ascolta</button>
         <button class="btn danger" id="no">${ic("refresh")} Da ripassare</button><button class="btn" id="yes">${ic("check")} La so</button></div>
-      <p class="muted" style="text-align:center;margin-top:14px">${itde ? "Di' la parola ad alta voce con l'articolo, poi gira la carta." : "Pensa alla traduzione, poi gira la carta."}<br><span class="kbd">Spazio</span> gira · <span class="kbd">1</span> da ripassare · <span class="kbd">2</span> la so</p>`, { back: true, crumb: "Biologia", nav: "biologia" });
+      <p class="muted" style="text-align:center;margin-top:14px">${itde ? "Di' la parola ad alta voce con l'articolo, poi gira la carta." : "Pensa alla traduzione, poi gira la carta."}<br><span class="kbd">Spazio</span> gira · <span class="kbd">1</span> da ripassare · <span class="kbd">2</span> la so</p>`, { back: true, crumb: "Biologia · Lezione " + bioL, nav: "biologia" });
     if (!itde) speak(v[0]);
     const fc = $("fc"); let flipped = false;
     const flip = () => { fc.classList.toggle("flip"); if (!flipped) { flipped = true; if (itde) speak(v[0]); } };
@@ -613,12 +631,12 @@ function bioArticle() {
   const qs = shuffle(bioPool().filter(isNoun)).slice(0, 15), arts = ["der", "die", "das"]; let i = 0, score = 0;
   if (!qs.length) return emptyState("der, die o das?", "Nessun sostantivo in questa lezione.");
   const draw = () => {
-    if (i >= qs.length) { addXP(score * 2); return finished(`${score} su ${qs.length}`, score >= qs.length * .8 ? "Articoli sicuri." : "Ripassa l'elenco e riprova.", score * 2, "biologia/articolo"); }
+    if (i >= qs.length) { addXP(score * 2); return finished(`${score} su ${qs.length}`, score >= qs.length * .8 ? "Articoli sicuri." : "Ripassa l'elenco e riprova.", score * 2, bioBase() + "/articolo"); }
     const v = qs[i], [, art, noun] = v[0].match(ART_RE), pl = bioPlLabel(v);
     view("der, die o das?", `${stepbar(i, qs.length)}<div class="card"><span class="tag">QUALE ARTICOLO?</span>
       <div class="prompt" style="margin:12px 0 2px;font-size:1.6rem">___ ${esc(noun)}</div><p class="muted" style="margin:0">${esc(v[2])}</p>
       ${arts.map((k, j) => `<button class="opt" data-k="${k}"><span class="k">${j + 1}</span><span>${k}</span></button>`).join("")}
-      <div id="fb" class="feedback"></div></div>`, { back: true, crumb: "Biologia", nav: "biologia" });
+      <div id="fb" class="feedback"></div></div>`, { back: true, crumb: "Biologia · Lezione " + bioL, nav: "biologia" });
     const answer = k => {
       if ($app.querySelector(".opt:disabled")) return;
       const ok = k === art; if (ok) score++; bioMark(v[0], ok);
@@ -634,21 +652,21 @@ function bioArticle() {
   draw();
 }
 
-function bioQuiz() {
-  const qs = shuffle(BIO_QUIZ).slice(0, 15); let i = 0, score = 0; const wrong = [];
+function bioQuiz(src) {
+  const qs = shuffle(src).slice(0, 15); let i = 0, score = 0; const wrong = [];
   const draw = () => {
     if (i >= qs.length) {
       addXP(score * 3);
       view("Risultato", `<div class="card result"><div class="big-num">${score}/${qs.length}</div><h2 style="margin-top:8px">${score >= 13 ? "Eccellente" : score >= 10 ? "Buon lavoro" : "Continua così"}</h2><p class="muted">+${score * 3} punti</p></div>
         ${wrong.length ? `<div class="card"><h3>Da rivedere</h3>${wrong.map(q => `<div class="vocab"><div><b>${esc(q.q)}</b><br><small>${esc(q.o[0])}</small></div>${sayBtn(q.q + " " + q.o[0])}</div>`).join("")}</div>` : ""}
-        <div class="row"><button class="btn" data-go="biologia/quiz">${ic("refresh")} Ancora</button><button class="btn ghost" data-go="biologia">Torna a Biologia</button></div>`, { back: true, nav: "biologia" });
+        <div class="row"><button class="btn" data-go="${bioBase()}/quiz">${ic("refresh")} Ancora</button><button class="btn ghost" data-go="${bioBase()}">Torna alla lezione</button></div>`, { back: true, nav: "biologia" });
       if (score >= 13) confetti(); return;
     }
     const q = qs[i], opts = shuffle(q.o);
-    view("Quiz sulle slide", `${stepbar(i, qs.length)}<div class="card"><span class="tag">LEZIONE 1 · SLIDE</span>
+    view("Quiz sulle slide", `${stepbar(i, qs.length)}<div class="card"><span class="tag">LEZIONE ${bioL} · SLIDE</span>
       <div class="prompt" style="margin:12px 0 10px;font-size:1.25rem">${esc(q.q)}</div>
       ${opts.map((o, j) => `<button class="opt" data-k="${j}"><span class="k">${j + 1}</span><span>${esc(o)}</span></button>`).join("")}
-      <div id="fb" class="feedback"></div></div>`, { back: true, crumb: "Biologia", nav: "biologia" });
+      <div id="fb" class="feedback"></div></div>`, { back: true, crumb: "Biologia · Lezione " + bioL, nav: "biologia" });
     const answer = j => {
       if ($app.querySelector(".opt:disabled") || !opts[j]) return;
       const ok = opts[j] === q.o[0]; if (ok) score++; else wrong.push(q);
@@ -664,24 +682,24 @@ function bioQuiz() {
   draw();
 }
 
-function bioOral(mode) {
+function bioOral(mode, src) {
   if (mode !== "card") {
     return view("Domande d'esame", `
-      <p class="muted" style="margin:0 0 16px">Risposte modello prese solo dalle slide della Lezione 1. Leggi la domanda, rispondi ad alta voce in tedesco, poi apri la risposta e confronta.</p>
-      <div class="row" style="margin-bottom:16px"><button class="btn" data-go="biologia/orale/card">${ic("mic")} Allenati con le carte</button></div>
-      ${BIO_ORAL.map(o => `<details class="card acc"><summary><div style="flex:1"><h3 style="margin:0">${esc(o.q)}</h3><small class="muted">${esc(o.it)}</small></div>${ic("right")}</summary>
+      <p class="muted" style="margin:0 0 16px">Risposte modello prese solo dalle slide della Lezione ${bioL}. Leggi la domanda, rispondi ad alta voce in tedesco, poi apri la risposta e confronta.</p>
+      <div class="row" style="margin-bottom:16px"><button class="btn" data-go="${bioBase()}/orale/card">${ic("mic")} Allenati con le carte</button></div>
+      ${src.map(o => `<details class="card acc"><summary><div style="flex:1"><h3 style="margin:0">${esc(o.q)}</h3><small class="muted">${esc(o.it)}</small></div>${ic("right")}</summary>
         <div class="theory" style="margin-top:12px">${o.a.map(p => `<div class="vocab"><span style="flex:1">${esc(p)}</span>${sayBtn(p)}</div>`).join("")}</div></details>`).join("")}`,
-      { back: true, crumb: "Biologia", nav: "biologia" });
+      { back: true, crumb: "Biologia · Lezione " + bioL, nav: "biologia" });
   }
-  const cards = shuffle(BIO_ORAL); let i = 0, known = 0;
+  const cards = shuffle(src); let i = 0, known = 0;
   const draw = () => {
-    if (i >= cards.length) { const xp = 5 + known * 3; addXP(xp); return finished("Domande completate", `${known} su ${cards.length} sapute`, xp, "biologia/orale/card"); }
+    if (i >= cards.length) { const xp = 5 + known * 3; addXP(xp); return finished("Domande completate", `${known} su ${cards.length} sapute`, xp, bioBase() + "/orale/card"); }
     const o = cards[i];
     view("Domande d'esame", `${stepbar(i, cards.length)}<div class="card"><span class="tag">RISPONDI AD ALTA VOCE IN TEDESCO</span>
       <div class="prompt" style="margin:12px 0 4px;font-size:1.35rem">${esc(o.q)}</div><p class="muted" style="margin:0">${esc(o.it)}</p>
       <div class="row" style="margin-top:14px"><button class="btn ghost" data-say="${esc(o.q)}">${ic("volume")} Ascolta la domanda</button><button class="btn" id="show">${ic("eye")} Mostra la risposta</button></div>
       <div id="ans" hidden><div class="theory" style="margin-top:14px">${o.a.map(p => `<div class="vocab"><span style="flex:1">${esc(p)}</span>${sayBtn(p)}</div>`).join("")}</div>
-      <div class="row" style="margin-top:14px"><button class="btn danger" id="no">${ic("refresh")} Da ripassare</button><button class="btn" id="yes">${ic("check")} La sapevo</button></div></div></div>`, { back: true, crumb: "Biologia", nav: "biologia" });
+      <div class="row" style="margin-top:14px"><button class="btn danger" id="no">${ic("refresh")} Da ripassare</button><button class="btn" id="yes">${ic("check")} La sapevo</button></div></div></div>`, { back: true, crumb: "Biologia · Lezione " + bioL, nav: "biologia" });
     speak(o.q);
     $("show").onclick = () => { $("ans").hidden = false; $("show").remove(); };
     $("yes").onclick = () => { known++; i++; draw(); };
@@ -690,16 +708,16 @@ function bioOral(mode) {
   draw();
 }
 
-function bioOrder() {
-  const sets = shuffle(BIO_ORDER); let si = 0, score = 0;
+function bioOrder(src) {
+  const sets = shuffle(src); let si = 0, score = 0;
   const draw = () => {
-    if (si >= sets.length) { addXP(score * 4); return finished(`${score} su ${sets.length}`, "Sequenze delle slide", score * 4, "biologia/ordine"); }
+    if (si >= sets.length) { addXP(score * 4); return finished(`${score} su ${sets.length}`, "Sequenze delle slide", score * 4, bioBase() + "/ordine"); }
     const set = sets[si], opts = shuffle(set.steps.map((s, k) => ({ s, k }))); let n = 0, errors = 0;
     view("Metti in ordine", `${stepbar(si, sets.length)}<div class="card"><span class="tag">TOCCA I PASSAGGI NELL'ORDINE GIUSTO</span>
       <h2 style="margin:10px 0 2px">${esc(set.t)}</h2><p class="muted" style="margin:0 0 12px">${esc(set.it)}</p>
       <ol id="done" class="theory" style="margin:0 0 12px"></ol>
       ${opts.map((o, j) => `<button class="opt" data-k="${o.k}"><span class="k">${j + 1}</span><span>${esc(o.s)}</span></button>`).join("")}
-      <div id="fb" class="feedback"></div></div>`, { back: true, crumb: "Biologia", nav: "biologia" });
+      <div id="fb" class="feedback"></div></div>`, { back: true, crumb: "Biologia · Lezione " + bioL, nav: "biologia" });
     $app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
       if (b.disabled) return;
       if (+b.dataset.k === n) {
@@ -718,19 +736,20 @@ function bioOrder() {
 
 // ===== Simulazione d'esame orale con l'IA (Gemini) =====
 // L'IA usa SOLO il materiale qui sotto (slide + vocabolario), mai conoscenze esterne.
-function bioSource(mode) {
-  const slides = BIO_ORAL.map(o => `F: ${o.q}\nA: ${o.a.join(" ")}`).join("\n\n") + "\n\n" + BIO_CLOZE.map(c => c.s.replace(/\{([^}|]+)[^}]*\}/g, "$1")).join("\n");
-  const voc = [1, 2, 3, 4, 5].map(l => `Lektion ${l} (${BIO_LESSONS[l]}):\n` + BIO_VOC.filter(v => v[3] === l).map(v => `${v[0]}${v[1] && v[1] !== "–" ? " (Pl. " + v[1] + ")" : ""} = ${v[2]}`).join("; ")).join("\n\n");
-  return mode === "voc" ? `WORTSCHATZ (Lektionen 1-5):\n${voc}` : `FOLIEN LEKTION 1 (Prof. Wagensommer):\n${slides}\n\nWORTSCHATZ (Lektionen 1-5):\n${voc}`;
+function bioSource(mode, L) {
+  const ls = L ? [L] : [1, 2, 3, 4, 5];
+  const slides = ls.filter(bioHasSlides).map(l => `FOLIEN LEKTION ${l}:\n` + BIO_ORAL.filter(o => (o.L || 1) === l).map(o => `F: ${o.q}\nA: ${o.a.join(" ")}`).join("\n\n") + "\n" + BIO_CLOZE.filter(c => (c.L || 1) === l).map(c => c.s.replace(/\{([^}|]+)[^}]*\}/g, "$1")).join("\n")).join("\n\n");
+  const voc = ls.map(l => `WORTSCHATZ Lektion ${l} (${BIO_LESSONS[l]}):\n` + BIO_VOC.filter(v => v[3] === l).map(v => `${v[0]}${v[1] && v[1] !== "–" ? " (Pl. " + v[1] + ")" : ""} = ${v[2]}`).join("; ")).join("\n\n");
+  return mode === "voc" || !slides ? voc : `${slides}\n\n${voc}`;
 }
-const BIO_AI_SYS = mode => `Du bist Prüfer in der mündlichen Prüfung «Didaktik der Biologie und der Chemie: inhaltliche Vertiefung» (Prof. Wagensommer, Universität Bozen, Bildungswissenschaften für den Primarbereich). Die Prüfung ist auf Deutsch; die Studentin ist Italienerin (Deutsch B1-B2).
+const BIO_AI_SYS = (mode, L) => `Du bist Prüfer in der mündlichen Prüfung «Didaktik der Biologie und der Chemie: inhaltliche Vertiefung» (Prof. Wagensommer, Universität Bozen, Bildungswissenschaften für den Primarbereich). Die Prüfung ist auf Deutsch; die Studentin ist Italienerin (Deutsch B1-B2).
 STRENGE REGEL: Verwende AUSSCHLIESSLICH das folgende Kursmaterial. Füge KEINE Fakten, Beispiele, Definitionen oder Fachbegriffe hinzu, die nicht im Material stehen. Bewerte den Inhalt nur danach, was im Material steht.
 ${mode === "voc" ? "Stelle nur Fragen zum Wortschatz: deutsches Wort mit Artikel und Plural nennen, Übersetzung, Begriffe einer Lektion aufzählen oder in einem Satz verwenden. Keine inhaltlichen Erklärungen, die nicht im Material stehen." : "Stelle Fragen wie in einer echten mündlichen Prüfung zu den Inhalten der Folien (Definitionen, Ursachen, Folgen, Beispiele, Experiment, Methode) und nutze den Wortschatz."}
 Erklärungen und Bewertungen für die Studentin auf Italienisch; Fragen, Musterantworten und Korrekturen auf Deutsch. Antworte nur mit gültigem JSON ohne Markdown.
 
-${bioSource(mode)}`;
+${bioSource(mode, L)}`;
 
-let bioAI = { mode: "slide", turns: [], cur: null, busy: false };
+let bioAI = { mode: "slide", L: 0, turns: [], cur: null, busy: false };
 async function bioAINext(follow) {
   const asked = bioAI.turns.map(t => t.q).join(" | ");
   bioAI.busy = true; bioAIView();
@@ -738,7 +757,7 @@ async function bioAINext(follow) {
     if (follow) bioAI.cur = { q: follow, it: "" };
     else {
       const r = await gemini(`Stelle die nächste Prüfungsfrage. Wiederhole keine dieser bereits gestellten Fragen: ${asked || "(keine)"}.
-JSON: {"frage": "Frage auf Deutsch", "frage_it": "traduzione italiana", "thema": "Thema kurz"}`, BIO_AI_SYS(bioAI.mode), true, false, 1);
+JSON: {"frage": "Frage auf Deutsch", "frage_it": "traduzione italiana", "thema": "Thema kurz"}`, BIO_AI_SYS(bioAI.mode, bioAI.L), true, false, 1);
       bioAI.cur = { q: String(r.frage || ""), it: String(r.frage_it || ""), t: String(r.thema || "") };
     }
     bioAI.busy = false; bioAIView(); speak(bioAI.cur.q);
@@ -750,7 +769,7 @@ async function bioAICheck(answer) {
     const r = await gemini(`Frage: ${q.q}
 Antwort der Studentin (evtl. per Spracherkennung diktiert, ignoriere daher fehlende Satzzeichen): ${answer}
 Bewerte streng, aber fair, nur anhand des Kursmaterials.
-JSON: {"note": Zahl 0-10 (Inhalt und Sprache zusammen), "inhalt_it": "cosa è giusto, cosa manca o è sbagliato rispetto alle slide (in italiano, 2-4 frasi)", "fehler": [{"falsch": "...", "richtig": "...", "warum_it": "spiegazione breve"}], "musterantwort": "Musterantwort auf Deutsch, 3-5 Sätze, nur mit Inhalten aus dem Material", "nachfrage": "eine kurze Nachfrage des Prüfers auf Deutsch zum selben Thema oder leer"}`, BIO_AI_SYS(bioAI.mode), true, true, 0.3);
+JSON: {"note": Zahl 0-10 (Inhalt und Sprache zusammen), "inhalt_it": "cosa è giusto, cosa manca o è sbagliato rispetto alle slide (in italiano, 2-4 frasi)", "fehler": [{"falsch": "...", "richtig": "...", "warum_it": "spiegazione breve"}], "musterantwort": "Musterantwort auf Deutsch, 3-5 Sätze, nur mit Inhalten aus dem Material", "nachfrage": "eine kurze Nachfrage des Prüfers auf Deutsch zum selben Thema oder leer"}`, BIO_AI_SYS(bioAI.mode, bioAI.L), true, true, 0.3);
     const ev = { note: Math.max(0, Math.min(10, +r.note || 0)), inhalt: String(r.inhalt_it || ""), fehler: arr(r.fehler).slice(0, 8), muster: String(r.musterantwort || ""), nach: String(r.nachfrage || "") };
     bioAI.turns.push({ q: q.q, it: q.it, a: answer, ev }); bioAI.cur = null; bioAI.busy = false;
     addXP(Math.round(ev.note)); bioAIView();
@@ -767,7 +786,8 @@ function bioAIView(draft) {
   let body;
   if (!bioAI.cur && !turns.length && !bioAI.busy) {
     body = `<div class="card"><h2 style="margin-top:0">Simulazione d'esame orale</h2>
-      <p class="muted">L'IA fa la parte del professore: ti fa una domanda, tu rispondi a voce o per iscritto in tedesco, e lei ti corregge contenuto e lingua. Usa solo le slide e il vocabolario del corso, niente di esterno.</p>
+      <p class="muted">L'IA fa la parte del professore: ti fa una domanda, tu rispondi a voce o per iscritto in tedesco, e lei ti corregge contenuto e lingua. Usa solo le slide e il vocabolario del corso, niente di esterno. Scegli una lezione o tutte; per le lezioni senza slide chiede solo il vocabolario.</p>
+      <div class="row" style="margin-top:8px">${seg("bal", ["Tutte", "L1", "L2", "L3", "L4", "L5"], bioAI.L ? "L" + bioAI.L : "Tutte")}</div>
       <div class="row" style="margin-top:8px">${seg("bam", ["Slide + vocabolario", "Solo vocabolario"], bioAI.mode === "voc" ? "Solo vocabolario" : "Slide + vocabolario")}</div>
       <div class="row" style="margin-top:16px"><button class="btn lg" id="start">${ic("play")} Inizia l'esame</button></div></div>`;
   } else {
@@ -784,9 +804,10 @@ function bioAIView(draft) {
         ${last && last.ev.nach ? `<p class="muted" style="margin-top:8px">Approfondimento: «${esc(last.ev.nach)}»</p>` : ""}`}`;
   }
   view("Esame orale con l'IA", body, { back: true, crumb: "Biologia", nav: "biologia", keepScroll: !!bioAI.cur });
+  bindSeg("bal", v => { bioAI.L = v === "Tutte" ? 0 : +v.slice(1); bioAIView(); });
   bindSeg("bam", v => { bioAI.mode = v === "Solo vocabolario" ? "voc" : "slide"; bioAIView(); });
   if ($("start")) $("start").onclick = () => bioAINext();
-  if ($("restart")) $("restart").onclick = () => { bioAI = { mode: bioAI.mode, turns: [], cur: null, busy: false }; bioAIView(); };
+  if ($("restart")) $("restart").onclick = () => { bioAI = { mode: bioAI.mode, L: bioAI.L, turns: [], cur: null, busy: false }; bioAIView(); };
   if ($("next")) $("next").onclick = () => bioAINext();
   if ($("follow")) $("follow").onclick = () => bioAINext(last.ev.nach);
   if ($("skip")) $("skip").onclick = () => bioAINext();
