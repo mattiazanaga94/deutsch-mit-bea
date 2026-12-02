@@ -7,7 +7,7 @@
 const KEY = "deutsch-bea-v1";
 const DEFAULTS = { xp: 0, streak: 0, best: 0, last: null, done: {}, words: {}, rate: 0.95, level: "B2", goal: 50, day: null, dayXP: 0,
   custom: [], exams: [], errors: [], hist: {}, tutorMsgs: 0, writings: 0, dictations: 0, theme: "auto", accent: "blue", voice: "",
-  freezes: 0, chest: null, badges: {}, gkey: "", gmodel: "", gmodelPro: "", lessonsSeen: {}, timed: true, schreib: [] };
+  freezes: 0, chest: null, badges: {}, gkey: "", gmodel: "", gmodelPro: "", lessonsSeen: {}, timed: true, schreib: [], unibz: [] };
 let S = load();
 function load() {
   let d = {};
@@ -260,7 +260,7 @@ function applyTheme() {
 const NAV = [
   ["Studio", [["", "home", "Oggi"], ["lezioni", "book", "Lezioni"], ["dizionario", "library", "Vocabolario"], ["pratica", "layers", "Esercizi"], ["scrittura", "edit", "Scrittura"], ["dettato", "pen", "Dettato"], ["biologia", "lightbulb", "Biologia"], ["bewegung", "target", "Bewegung"]]],
   ["Intelligenza artificiale", [["tutor", "chat", "Tutor IA"], ["lab", "sparkles", "Allenamento IA"]]],
-  ["Esame", [["esame", "grad", "Simulazioni Goethe"]]],
+  ["Esame", [["unibz", "landmark", "Esame B2 unibz"], ["esame", "grad", "Simulazioni Goethe"]]],
   ["Tu", [["progressi", "chart", "Progressi"], ["premi", "trophy", "Premi e traguardi"], ["impostazioni", "settings", "Impostazioni"]]]
 ];
 const TABS = [["", "home", "Oggi"], ["lezioni", "book", "Lezioni"], ["dizionario", "library", "Parole"], ["tutor", "chat", "Tutor"], ["esame", "grad", "Esame"]];
@@ -283,7 +283,7 @@ function route() {
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   const R = { lezioni: lessonsList, lezione: () => lesson(a), dizionario: () => dictionary(a), pratica: practice, flash: () => flashcards(a), quiz: () => quiz(a),
     memory: () => memory(a), dettato: () => dictation(a, b), ascolto: listening, parla: () => speaking(a), dialoghi: dialoguesList, dialogo: () => dialogue(a),
-    tutor, lab: () => lab(a), prep: () => prepHub(a, b), verbi: () => b2Hub(a), partizip: () => p2Hub(a, b), casi: () => casiHub(a), dativ: () => dvHub(a), preposizioni: () => preposHub(a), connettori: () => konnHub(a), scrittura: () => sxHub(a, b), biologia: () => bioHub(a, b, c), bewegung: () => bwHub(a, b, c), esame: () => exam(a, b), progressi: progress, premi: rewards, impostazioni: settings };
+    tutor, lab: () => lab(a), prep: () => prepHub(a, b), verbi: () => b2Hub(a), partizip: () => p2Hub(a, b), casi: () => casiHub(a), dativ: () => dvHub(a), preposizioni: () => preposHub(a), connettori: () => konnHub(a), scrittura: () => sxHub(a, b), biologia: () => bioHub(a, b, c), bewegung: () => bwHub(a, b, c), unibz: () => uzHub(a, b), esame: () => exam(a, b), progressi: progress, premi: rewards, impostazioni: settings };
   (R[p] || home)();
 }
 
@@ -355,6 +355,7 @@ function home() {
       ${mod("scrittura", "edit", "Scrittura con correzione", "Scrivi un testo, Gemini lo corregge e lo spiega", "#e8590c")}
       ${mod("tutor", "chat", "Tutor IA", "Conversazione a voce con correzioni", "#bf5af2")}
       ${mod("lab", "sparkles", "Allenamento IA", "Esercizi sempre nuovi su misura", "#d6336c")}
+      ${mod("unibz", "landmark", "Esame B2 unibz · gennaio", "Simulazione fedele dei tre moduli dell'Università di Bolzano", "#b8860b")}
       ${mod("esame", "grad", "Simulazione Goethe " + S.level, "Tutti i moduli e le parti, con cronometro", "#b8860b")}
       ${mod("lab/fehler", "refresh", "Ripasso errori", `${S.errors.length} errori registrati`, "#0d9488")}
     </div>`, { nav: "" });

@@ -304,7 +304,7 @@ function sxEditor(task, pre) {
 }
 
 async function sxCorrect(t, text) {
-  const exam = /telc/i.test(t.ex) ? "telc" : "Goethe-Zertifikat", up = t.lv === "B1" ? "B2" : "C1";
+  const exam = t.exam || (/telc/i.test(t.ex) ? "telc" : "Goethe-Zertifikat"), up = t.lv === "B1" ? "B2" : "C1";
   const aufgabe = t.free ? (t.sit ? `Freier Text. Ziel laut Bea: ${t.sit}` : "Freier Text ohne Aufgabe: bewerte bei Erfüllung, ob der Text sein kommunikatives Ziel erreicht.")
     : `Prüfung: ${t.ex}. Textsorte: ${sxTypeOf(t.ty).t}. Titel: ${t.title}\nSituation: ${t.sit}\n${t.q ? "Ausgangstext: " + t.q + "\n" : ""}Inhaltspunkte:\n${t.pts.map(p => "- " + p).join("\n")}\nGewünschte Länge: ca. ${t.words} Wörter (Bea hat ${sxWords(text)} geschrieben).`;
   const r = await gemini(`Niveau: ${t.lv}. ${aufgabe}
