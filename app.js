@@ -258,7 +258,7 @@ function applyTheme() {
   r.style.setProperty("--hero", `linear-gradient(135deg, color-mix(in srgb, ${th.c} 55%, #000) 0%, ${th.c} 45%, ${th.c2} 100%)`);
 }
 const NAV = [
-  ["Studio", [["", "home", "Oggi"], ["lezioni", "book", "Lezioni"], ["dizionario", "library", "Vocabolario"], ["pratica", "layers", "Esercizi"], ["scrittura", "edit", "Scrittura"], ["dettato", "pen", "Dettato"], ["biologia", "lightbulb", "Biologia"]]],
+  ["Studio", [["", "home", "Oggi"], ["lezioni", "book", "Lezioni"], ["dizionario", "library", "Vocabolario"], ["pratica", "layers", "Esercizi"], ["scrittura", "edit", "Scrittura"], ["dettato", "pen", "Dettato"], ["biologia", "lightbulb", "Biologia"], ["bewegung", "target", "Bewegung"]]],
   ["Intelligenza artificiale", [["tutor", "chat", "Tutor IA"], ["lab", "sparkles", "Allenamento IA"]]],
   ["Esame", [["esame", "grad", "Simulazioni Goethe"]]],
   ["Tu", [["progressi", "chart", "Progressi"], ["premi", "trophy", "Premi e traguardi"], ["impostazioni", "settings", "Impostazioni"]]]
@@ -283,7 +283,7 @@ function route() {
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   const R = { lezioni: lessonsList, lezione: () => lesson(a), dizionario: () => dictionary(a), pratica: practice, flash: () => flashcards(a), quiz: () => quiz(a),
     memory: () => memory(a), dettato: () => dictation(a, b), ascolto: listening, parla: () => speaking(a), dialoghi: dialoguesList, dialogo: () => dialogue(a),
-    tutor, lab: () => lab(a), prep: () => prepHub(a, b), verbi: () => b2Hub(a), partizip: () => p2Hub(a, b), casi: () => casiHub(a), dativ: () => dvHub(a), preposizioni: () => preposHub(a), connettori: () => konnHub(a), scrittura: () => sxHub(a, b), biologia: () => bioHub(a, b, c), esame: () => exam(a, b), progressi: progress, premi: rewards, impostazioni: settings };
+    tutor, lab: () => lab(a), prep: () => prepHub(a, b), verbi: () => b2Hub(a), partizip: () => p2Hub(a, b), casi: () => casiHub(a), dativ: () => dvHub(a), preposizioni: () => preposHub(a), connettori: () => konnHub(a), scrittura: () => sxHub(a, b), biologia: () => bioHub(a, b, c), bewegung: () => bwHub(a, b, c), esame: () => exam(a, b), progressi: progress, premi: rewards, impostazioni: settings };
   (R[p] || home)();
 }
 
@@ -348,6 +348,7 @@ function home() {
       ${mod("partizip", "clock", "Partizip II e Perfekt", "158 verbi: regolari, irregolari, separabili, haben/sein", "#ff375f")}
       ${mod("dettato", "pen", "Dettato", "Parole, frasi e testi completi", "#e8590c")}
       ${mod("biologia", "lightbulb", "Biologia · esame orale", "Una lezione alla volta: flashcard, domande, esercizi", "#30b06a")}
+      ${mod("bewegung", "target", "Bewegung · esame orale", "Pedagogia e didattica del movimento, una lezione alla volta", "#e8590c")}
     </div>
     <div class="sec"><h3>Con l'intelligenza artificiale</h3></div>
     <div class="mods">
