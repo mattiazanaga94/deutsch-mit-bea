@@ -364,7 +364,7 @@ function prepChoose() {
 // ============================================================ MOTORE FRASI DA COMPLETARE
 // item: { s: "frase con {risposta|alternativa}", it, x, hint, fill: [indici lacune già compilate], v (verbo, opzionale) }
 const gapAns = g => g.split("|");
-const gapOK = (typed, g) => gapAns(g).some(a => norm(typed) === norm(a));
+const gapOK = (typed, g, cs) => gapAns(g).some(a => cs ? typed.trim() === a.trim() : norm(typed) === norm(a));
 function clozeHTML(item) {
   let n = 0;
   return esc(item.s).replace(/\{([^}]+)\}/g, (_, g) => {
@@ -397,7 +397,7 @@ function runCloze(title, items, opt = {}) {
     const check = reveal => {
       if (done) { i++; return draw(); }
       done = true; let ok = 0;
-      gaps.forEach(g => { const good = !reveal && gapOK(g.value, g.dataset.g); if (good) ok++; g.classList.add(good ? "ok" : "bad"); g.disabled = true; if (!good) { g.insertAdjacentHTML("afterend", `<span class="gapsol">${esc(gapAns(g.dataset.g)[0])}</span>`); } });
+      gaps.forEach(g => { const good = !reveal && gapOK(g.value, g.dataset.g, it.cs); if (good) ok++; g.classList.add(good ? "ok" : "bad"); g.disabled = true; if (!good) { g.insertAdjacentHTML("afterend", `<span class="gapsol">${esc(gapAns(g.dataset.g)[0])}</span>`); } });
       score += ok; total += gaps.length;
       const all = ok === gaps.length;
       if (it.mark) it.mark(all); else if (it.v) (it.p2 ? p2Mark : it.b2 ? b2Mark : pvMark)(it.v, all);

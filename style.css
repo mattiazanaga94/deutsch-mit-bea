@@ -357,3 +357,4 @@ details.acc[open]>summary svg.i{transform:rotate(90deg)}
 .sx-chart small{position:absolute;bottom:-18px;font-size:.7rem;color:var(--muted)}
 .sx-score{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
 .btn.sm{padding:6px 12px;font-size:.85rem}
+.uzgap{display:inline-block;min-width:4.5ch;padding:0 6px;margin:0 2px;border-bottom:2px solid var(--primary);background:var(--primary-soft);border-radius:6px 6px 0 0;font-weight:700;color:var(--primary);text-align:center}
