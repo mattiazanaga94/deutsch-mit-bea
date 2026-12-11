@@ -266,7 +266,7 @@ const NAV = [
 const TABS = [["", "home", "Oggi"], ["lezioni", "book", "Lezioni"], ["dizionario", "library", "Parole"], ["tutor", "chat", "Tutor"], ["esame", "grad", "Esame"]];
 function renderNav(active) {
   const cur = active ?? location.hash.slice(1).split("/")[0];
-  const map = { lezione: "lezioni", flash: "pratica", quiz: "pratica", memory: "pratica", ascolto: "pratica", parla: "pratica", dialoghi: "pratica", dialogo: "pratica", prep: "pratica", verbi: "pratica", partizip: "pratica", casi: "pratica", dativ: "pratica", preposizioni: "pratica", connettori: "pratica" };
+  const map = { lezione: "lezioni", flash: "pratica", quiz: "pratica", memory: "pratica", scrivi: "pratica", ascolto: "pratica", parla: "pratica", dialoghi: "pratica", dialogo: "pratica", prep: "pratica", verbi: "pratica", partizip: "pratica", casi: "pratica", dativ: "pratica", preposizioni: "pratica", connettori: "pratica" };
   const a = map[cur] ?? cur;
   $("nav").innerHTML = NAV.map(([sec, items]) => `<div class="navsec">${sec}</div>` + items.map(([h, i, t]) => `<a class="navlink ${a === h ? "on" : ""}" href="#${h}">${ic(i)}${t}</a>`).join("")).join("");
   $("tabbar").innerHTML = TABS.map(([h, i, t]) => `<a class="${a === h ? "on" : ""}" href="#${h}">${ic(i)}${t}</a>`).join("");
@@ -282,7 +282,7 @@ function route() {
   const [p, a, b, c] = location.hash.slice(1).split("/").map(decodeURIComponent);
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   const R = { lezioni: lessonsList, lezione: () => lesson(a), dizionario: () => dictionary(a), pratica: practice, flash: () => flashcards(a), quiz: () => quiz(a),
-    memory: () => memory(a), dettato: () => dictation(a, b), ascolto: listening, parla: () => speaking(a), dialoghi: dialoguesList, dialogo: () => dialogue(a),
+    memory: () => memory(a), scrivi: () => scrivi(a), dettato: () => dictation(a, b), ascolto: listening, parla: () => speaking(a), dialoghi: dialoguesList, dialogo: () => dialogue(a),
     tutor, lab: () => lab(a), prep: () => prepHub(a, b), verbi: () => b2Hub(a), partizip: () => p2Hub(a, b), casi: () => casiHub(a), dativ: () => dvHub(a), preposizioni: () => preposHub(a), connettori: () => konnHub(a), scrittura: () => sxHub(a, b), biologia: () => bioHub(a, b, c), bewegung: () => bwHub(a, b, c), unibz: () => uzHub(a, b), esame: () => exam(a, b), progressi: progress, premi: rewards, impostazioni: settings };
   (R[p] || home)();
 }
@@ -413,6 +413,7 @@ function lesson(id) {
     <div class="mods">
       ${mod("flash/" + id, "layers", "Flashcard", "Ripasso con voce", "#5e5ce6")}
       ${mod("quiz/" + id, "checksq", "Test", "Completa la lezione", "#0071e3")}
+      ${mod("scrivi/" + id, "edit", "Scrivi in tedesco", "Dall'italiano, finché la sai", "#bf5af2")}
       ${mod("memory/" + id, "puzzle", "Coppie", "Abbina le traduzioni", "#30b06a")}
       ${mod("dettato/parole/" + id, "pen", "Dettato", "Ascolta e scrivi", "#e8590c")}
       ${mod("parla/" + id, "mic", "Pronuncia", "Parla e vieni capita", "#ff375f")}
@@ -470,7 +471,7 @@ function dictionary(openId) {
       <div class="filters">${["Tutti", "B1", "B2"].map(l => `<button class="fchip ${dictF.level === l ? "on" : ""}" data-l="${l}">${l === "Tutti" ? "Tutti i livelli" : l}</button>`).join("")}</div>
       <select class="answer" id="topic">${topics.map(t => `<option ${t === dictF.topic ? "selected" : ""}>${t}</option>`).join("")}</select>
       <div class="row" style="margin-top:12px"><span class="tag">${res.length} voci</span><span class="spacer"></span><button class="btn soft" id="ai">${ic("sparkles")} Cerca con l'IA</button></div>
-      ${res.length ? `<div class="row" style="margin-top:12px"><small class="muted">Direzione flashcard</small>${seg("fdir", FDIRS, S.fdir)}</div><div class="row" style="margin-top:10px"><button class="btn" data-go="flash/dict">${ic("layers")} Flashcard: ${esc(scope)} (${Math.min(res.length, 40)})</button>${res.length >= 4 ? `<button class="btn ghost" data-go="quiz/dict">${ic("checksq")} Test</button>` : ""}</div>` : ""}</div>
+      ${res.length ? `<div class="row" style="margin-top:12px"><small class="muted">Direzione flashcard</small>${seg("fdir", FDIRS, S.fdir)}</div><div class="row" style="margin-top:10px"><button class="btn" data-go="flash/dict">${ic("layers")} Flashcard: ${esc(scope)} (${Math.min(res.length, 40)})</button><button class="btn ghost" data-go="scrivi/dict">${ic("edit")} Scrivi in tedesco</button>${res.length >= 4 ? `<button class="btn ghost" data-go="quiz/dict">${ic("checksq")} Test</button>` : ""}</div>` : ""}</div>
     ${dictF.topic === "Tutti" && !dictF.q ? `<div class="card" style="cursor:pointer" id="wsec"><div class="row"><span class="chip" style="--c:#ff9f0a">${ic("pen")}</span><div><b>Verbi per scrivere un buon testo</b><br><small class="muted">${VOCAB.filter(v => v.topic === WRITE_TOPIC).length} verbi per e-mail, Forumsbeitrag e argomentazione · Schreiben B1/B2</small></div><span class="spacer"></span>${ic("right")}</div></div>` : dictF.topic === WRITE_TOPIC ? `<div class="card flat"><p class="muted" style="margin:0">Usa questi verbi al posto di <i>sagen, machen, finden</i>: rendono il testo più preciso e alzano il punteggio in <b>Wortschatz</b>. Ognuno ha l'esempio in una frase da esame.</p></div>` : ""}
     <div id="aires"></div>
     <div class="card">${res.map(v => `
@@ -520,6 +521,7 @@ function practice() {
       ${mod("partizip", "clock", "Partizip II e Perfekt", "158 verbi: regolari, irregolari, separabili, haben/sein", "#ff375f")}
       ${mod("flash", "layers", "Flashcard", "Ripasso a intervalli con voce", "#5e5ce6")}
       ${mod("quiz", "checksq", "Test di vocabolario", "Tedesco ↔ italiano", "#0071e3")}
+      ${mod("scrivi", "edit", "Scrivi in tedesco", "Leggi l'italiano, scrivi il tedesco", "#bf5af2")}
       ${mod("memory", "puzzle", "Gioco delle coppie", "Abbina parole e traduzioni", "#30b06a")}
       ${mod("ascolto", "headphones", "Comprensione orale", "Frasi da capire senza leggerle", "#0d9488")}
       ${mod("parla", "mic", "Pronuncia", "Parla e ricevi un punteggio", "#ff375f")}
@@ -587,6 +589,66 @@ function quiz(id) {
     };
     $app.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(+b.dataset.k));
     const kh = e => { if (/^[1-4]$/.test(e.key)) answer(+e.key - 1); };
+    document.addEventListener("keydown", kh); cleanup.push(() => document.removeEventListener("keydown", kh));
+  };
+  draw();
+}
+// ============================================================ SCRIVI IN TEDESCO (IT → DE, a digitazione)
+const wNorm = s => norm(String(s).replace(/\//g, " ").replace(/ä/gi, "ae").replace(/ö/gi, "oe").replace(/ü/gi, "ue"));
+const ART = /^(der|die|das|den|dem|des|ein|eine) /;
+function checkWritten(you, de) {
+  const vs = [de, de.replace(/\([^)]*\)/g, " "), de.replace(/[()]/g, " ")].map(wNorm), y = wNorm(you);
+  if (!y) return { k: "empty" };
+  if (vs.includes(y)) {
+    return { k: "ok", caps: you.toLowerCase() === you && /[A-ZÄÖÜ]/.test(de.replace(/\([^)]*\)/g, "")) };
+  }
+  if (vs.some(v => ART.test(v) && v.replace(ART, "") === y.replace(ART, ""))) return { k: ART.test(y) ? "art" : "noart" };
+  return { k: Math.max(...vs.map(v => 1 - lev(v, y) / (Math.max(v.length, y.length) || 1))) >= .75 ? "near" : "bad" };
+}
+function scrivi(id) {
+  const words = vocabFor(id); if (!words.length) return emptyState("Scrivi in tedesco", "Nessuna parola in questo mazzo.");
+  const queue = words.slice(), total = words.length, learned = new Set(), missed = new Map();
+  let i = 0;
+  const draw = () => {
+    if (i >= queue.length) {
+      const xp = 5 + learned.size * 2 - missed.size; addXP(Math.max(5, xp));
+      view("Completato", resultCard(missed.size ? `${total - missed.size} su ${total} al primo colpo` : "Tutte giuste al primo colpo", "Ogni parola è stata riscritta finché era corretta.", Math.max(5, xp), "scrivi/" + (id || "")) +
+        (missed.size ? `<div class="card"><h3>Da ripassare</h3>${[...missed.values()].map(w => `<div class="vocab"><div><b>${esc(w.de)}</b><br><span class="muted">${esc(w.it)}</span></div>${sayBtn(w.de)}</div>`).join("")}</div>` : ""), { back: true });
+      if (!missed.size) confetti(); return;
+    }
+    const w = queue[i]; let hint = 0, retype = false, wrongNow = false;
+    view("Scrivi in tedesco", `<div class="stepbar"><span class="tag">${learned.size} / ${total} imparate</span><div class="progress"><i style="width:${learned.size / total * 100}%"></i></div></div>
+      <div class="card"><span class="tag">COME SI DICE IN TEDESCO?</span><div class="prompt" style="margin:10px 0 14px">${esc(w.it)}</div>
+        <input class="answer" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Scrivi in tedesco (con l'articolo)…">
+        <div class="row" style="margin-top:8px">${["ä", "ö", "ü", "ß"].map(c => `<button class="btn ghost" data-ch="${c}" style="min-width:42px;padding:6px 10px">${c}</button>`).join("")}</div>
+        <div id="fb" class="feedback"></div>
+        <div class="row" style="margin-top:14px"><button class="btn ghost" id="hint">${ic("lightbulb")} Aiuto</button><button class="btn ghost" id="show">Mostra soluzione</button><span class="spacer"></span><button class="btn" id="chk">${ic("check")} Controlla</button></div></div>
+      <p class="muted" style="text-align:center;margin-top:14px"><span class="kbd">Invio</span> controlla · le parole sbagliate tornano alla fine finché non le scrivi giuste</p>`, { back: true, crumb: "Esercizi", nav: "pratica" });
+    const inp = $("ans"), fb = $("fb"); inp.focus();
+    const fail = () => { if (!wrongNow) { wrongNow = true; markWord(w.de, false); missed.set(w.de, w); queue.push(w); } };
+    const reveal = (msg) => { fail(); retype = true; fb.className = "feedback bad"; fb.innerHTML = `${msg}Soluzione: <b>${esc(w.de)}</b><br><span class="muted">Riscrivila qui sotto per fissarla.</span>`; speak(w.de); inp.value = ""; inp.placeholder = "Riscrivi la soluzione…"; inp.focus(); $("show").style.display = "none"; };
+    const next = () => { i++; draw(); };
+    const check = () => {
+      if (fb.dataset.done) return next();
+      const r = checkWritten(inp.value, w.de);
+      if (r.k === "empty") return inp.focus();
+      if (r.k === "ok") {
+        if (!retype && !hint) { learned.add(w.de); markWord(w.de, true); }
+        else if (!retype) fail();
+        fb.className = "feedback ok"; fb.innerHTML = (retype ? "Giusto, ora l'hai riscritta corretta." : hint ? "Giusto, ma con l'aiuto: la ritrovi più avanti." : pick(PRAISE)) + (r.caps ? `<br><span class="muted">Ricorda la maiuscola: <b>${esc(w.de)}</b></span>` : "");
+        speak(w.de); fb.dataset.done = 1; inp.disabled = true; $("chk").innerHTML = `${ic("right")} Avanti`; ["hint", "show"].forEach(x => $(x).style.display = "none");
+        if (!retype && !hint) later(next, 1300);
+        return;
+      }
+      if (retype) { fb.className = "feedback bad"; fb.innerHTML = `Non ancora: scrivi <b>${esc(w.de)}</b>`; inp.select(); return; }
+      reveal(`${r.k === "art" ? "Articolo sbagliato. " : r.k === "noart" ? "Manca l'articolo. " : r.k === "near" ? "Quasi! " : ""}Hai scritto <s>${esc(inp.value)}</s>.<br>`);
+    };
+    $("chk").onclick = check;
+    $("show").onclick = () => reveal("");
+    $("hint").onclick = () => { hint = Math.min(hint + 1, w.de.length); inp.value = w.de.slice(0, hint + (ART.test(w.de.toLowerCase()) ? w.de.indexOf(" ") + 1 : 0)); inp.focus(); };
+    $app.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { const s = inp.selectionStart ?? inp.value.length; inp.value = inp.value.slice(0, s) + b.dataset.ch + inp.value.slice(inp.selectionEnd ?? s); inp.focus(); inp.setSelectionRange(s + 1, s + 1); });
+    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); check(); } };
+    const kh = e => { if (e.key === "Enter" && fb.dataset.done && e.target !== inp) next(); };
     document.addEventListener("keydown", kh); cleanup.push(() => document.removeEventListener("keydown", kh));
   };
   draw();
