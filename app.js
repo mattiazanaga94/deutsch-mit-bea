@@ -627,23 +627,27 @@ function scrBlocks(topic, level) {
   return out;
 }
 function scriviBlocks(topic, level, pickB) {
-  const key = topic + "|" + level, blocks = scrBlocks(topic, level);
-  if (!blocks.length) return emptyState("Scrivi in tedesco", "Nessuna parola per questo tema.");
+  scrBlocksView({ key: topic + "|" + level, blocks: scrBlocks(topic, level), name: topic === "Tutti" ? (level === "Tutti" ? "Tutte le parole" : "Livello " + level) : topic,
+    crumb: "Vocabolario", nav: "dizionario", self: b => scriviBlocks(topic, level, b) }, pickB);
+}
+// o: { key, blocks: [[{de, it}]], name, crumb, nav, self(pickB), onWord?(de, ok) } — usato anche da Biologia/Bewegung
+function scrBlocksView(o, pickB) {
+  const { key, blocks, name } = o;
+  if (!blocks.length) return emptyState("Scrivi in tedesco", "Nessuna parola in questa sezione.");
   const st = S.scr[key] ||= { m: [], u: 1 }, m = new Set(st.m);
   const isDone = bl => bl.every(w => m.has(w.de));
   while (st.u < blocks.length && isDone(blocks[st.u - 1])) st.u++;
   const cur = Math.min(pickB ?? st.u - 1, st.u - 1), bl = blocks[cur], ok = bl.filter(w => m.has(w.de)).length;
   const doneBlocks = blocks.slice(0, st.u).filter(isDone), todo = bl.filter(w => !m.has(w.de));
-  const name = topic === "Tutti" ? (level === "Tutti" ? "Tutte le parole" : "Livello " + level) : topic;
   view("Scrivi in tedesco", `<div class="card"><span class="tag">${esc(name.toUpperCase())}</span>
       <h2 style="margin:8px 0 4px">Blocco ${cur + 1} di ${blocks.length}</h2>
-      <p class="muted" style="margin:0 0 12px">${ok === bl.length ? "Blocco completato: le sai tutte." : `Le ${bl.length} parole ${cur === 0 ? "principali" : "successive"} del tema. Quando le scrivi tutte giuste al primo colpo si sblocca il blocco successivo.`}</p>
+      <p class="muted" style="margin:0 0 12px">${ok === bl.length ? "Blocco completato: le sai tutte." : `Le ${bl.length} parole ${cur === 0 ? "principali" : "successive"} ${o.unit === "lezione" ? "della lezione" : "del tema"}. Quando le scrivi tutte giuste al primo colpo si sblocca il blocco successivo.`}</p>
       <div class="stepbar"><span class="tag">${ok} / ${bl.length} sapute</span><div class="progress"><i style="width:${ok / bl.length * 100}%"></i></div></div>
       <div class="filters" style="margin-top:12px">${blocks.map((b, k) => `<button class="fchip ${k === cur ? "on" : ""}" data-b="${k}" ${k < st.u ? "" : "disabled style=\"opacity:.45\""}>${k < st.u ? (isDone(b) ? ic("check") : "") : ic("lock")} ${k + 1}</button>`).join("")}</div>
       <div class="row" style="margin-top:14px"><button class="btn" id="go">${ic("edit")} ${todo.length ? `Inizia (${todo.length} da imparare)` : "Ripassa questo blocco"}</button>${doneBlocks.length ? `<button class="btn ghost" id="rip">${ic("refresh")} Ripasso misto</button>` : ""}</div></div>
-    <div class="card"><details><summary class="tag" style="cursor:pointer">Rivedi le parole del blocco</summary>${bl.map(w => `<div class="vocab"><div><b>${esc(w.de)}</b><br><span class="muted">${esc(w.it)}</span></div>${m.has(w.de) ? `<span class="badge ok">${ic("check")}</span>` : ""}${sayBtn(w.de)}</div>`).join("")}</details></div>`, { back: true, crumb: "Vocabolario", nav: "dizionario" });
-  $app.querySelectorAll("[data-b]").forEach(b => b.onclick = () => scriviBlocks(topic, level, +b.dataset.b));
-  const onWord = (de, good) => { const s = new Set(st.m); good ? s.add(de) : s.delete(de); st.m = [...s]; save(); };
+    <div class="card"><details><summary class="tag" style="cursor:pointer">Rivedi le parole del blocco</summary>${bl.map(w => `<div class="vocab"><div><b>${esc(w.de)}</b><br><span class="muted">${esc(w.it)}</span></div>${m.has(w.de) ? `<span class="badge ok">${ic("check")}</span>` : ""}${sayBtn(w.de)}</div>`).join("")}</details></div>`, { back: true, crumb: o.crumb, nav: o.nav });
+  $app.querySelectorAll("[data-b]").forEach(b => b.onclick = () => o.self(+b.dataset.b));
+  const onWord = (de, good) => { const s = new Set(st.m); good ? s.add(de) : s.delete(de); st.m = [...s]; o.onWord?.(de, good); save(); };
   const end = (learned, missed) => {
     const m2 = new Set(st.m), was = st.u, nowDone = bl.every(w => m2.has(w.de));
     if (nowDone && cur === st.u - 1 && st.u < blocks.length) st.u++;
@@ -652,11 +656,11 @@ function scriviBlocks(topic, level, pickB) {
     view("Completato", resultCard(unlocked ? `Blocco ${cur + 1} completato` : nowDone ? "Le sai tutte" : `${learned.size} su ${learned.size + missed.size} al primo colpo`,
       unlocked ? `Sbloccate ${blocks[cur + 1].length} nuove parole.` : nowDone ? "Blocco completato." : `Ne mancano ${bl.filter(w => !m2.has(w.de)).length} per completare il blocco.`, 5 + learned.size * 2, "") +
       (missed.size ? `<div class="card"><h3>Da ripassare</h3>${[...missed.values()].map(w => `<div class="vocab"><div><b>${esc(w.de)}</b><br><span class="muted">${esc(w.it)}</span></div>${sayBtn(w.de)}</div>`).join("")}</div>` : ""), { back: true });
-    const again = $app.querySelector('.result [data-go]'); if (again) { again.removeAttribute("data-go"); again.innerHTML = `${ic(unlocked ? "right" : "refresh")} ${unlocked ? "Blocco successivo" : "Continua"}`; again.onclick = () => scriviBlocks(topic, level); }
+    const again = $app.querySelector('.result [data-go]'); if (again) { again.removeAttribute("data-go"); again.innerHTML = `${ic(unlocked ? "right" : "refresh")} ${unlocked ? "Blocco successivo" : "Continua"}`; again.onclick = () => o.self(); }
     if (nowDone) confetti();
   };
-  $("go").onclick = () => runScrivi(shuffle(todo.length ? todo : bl.slice()), "", { onWord, end });
-  if ($("rip")) $("rip").onclick = () => runScrivi(shuffle(doneBlocks.flat()).slice(0, SCR_N), "", { onWord, end: (l, mi) => { save(); addXP(5 + l.size * 2); finished(`${l.size} su ${l.size + mi.size} al primo colpo`, "Ripasso dei blocchi completati.", 5 + l.size * 2, ""); } });
+  $("go").onclick = () => runScrivi(shuffle(todo.length ? todo : bl.slice()), "", { onWord, end, mark: o.mark, crumb: o.crumb, nav: o.nav });
+  if ($("rip")) $("rip").onclick = () => runScrivi(shuffle(doneBlocks.flat()).slice(0, SCR_N), "", { onWord, mark: o.mark, crumb: o.crumb, nav: o.nav, end: (l, mi) => { save(); addXP(5 + l.size * 2); finished(`${l.size} su ${l.size + mi.size} al primo colpo`, "Ripasso dei blocchi completati.", 5 + l.size * 2, ""); } });
 }
 function runScrivi(words, again, hooks = {}) {
   const queue = words.slice(), total = words.length, learned = new Set(), missed = new Map();
@@ -676,9 +680,9 @@ function runScrivi(words, again, hooks = {}) {
         <div class="row" style="margin-top:8px">${["ä", "ö", "ü", "ß"].map(c => `<button class="btn ghost" data-ch="${c}" style="min-width:42px;padding:6px 10px">${c}</button>`).join("")}</div>
         <div id="fb" class="feedback"></div>
         <div class="row" style="margin-top:14px"><button class="btn ghost" id="hint">${ic("lightbulb")} Aiuto</button><button class="btn ghost" id="show">Mostra soluzione</button><span class="spacer"></span><button class="btn" id="chk">${ic("check")} Controlla</button></div></div>
-      <p class="muted" style="text-align:center;margin-top:14px"><span class="kbd">Invio</span> controlla · le parole sbagliate tornano alla fine finché non le scrivi giuste</p>`, { back: true, crumb: "Esercizi", nav: "pratica" });
+      <p class="muted" style="text-align:center;margin-top:14px"><span class="kbd">Invio</span> controlla · le parole sbagliate tornano alla fine finché non le scrivi giuste</p>`, { back: true, crumb: hooks.crumb || "Esercizi", nav: hooks.nav || "pratica" });
     const inp = $("ans"), fb = $("fb"); inp.focus();
-    const fail = () => { if (!wrongNow) { wrongNow = true; markWord(w.de, false); hooks.onWord?.(w.de, false); missed.set(w.de, w); queue.push(w); } };
+    const fail = () => { if (!wrongNow) { wrongNow = true; (hooks.mark || markWord)(w.de, false); hooks.onWord?.(w.de, false); missed.set(w.de, w); queue.push(w); } };
     const reveal = (msg) => { fail(); retype = true; fb.className = "feedback bad"; fb.innerHTML = `${msg}Soluzione: <b>${esc(w.de)}</b><br><span class="muted">Riscrivila qui sotto per fissarla.</span>`; speak(w.de); inp.value = ""; inp.placeholder = "Riscrivi la soluzione…"; inp.focus(); $("show").style.display = "none"; };
     const next = () => { i++; draw(); };
     const check = () => {
@@ -686,7 +690,7 @@ function runScrivi(words, again, hooks = {}) {
       const r = checkWritten(inp.value, w.de);
       if (r.k === "empty") return inp.focus();
       if (r.k === "ok") {
-        if (!retype && !hint) { learned.add(w.de); markWord(w.de, true); hooks.onWord?.(w.de, true); }
+        if (!retype && !hint) { learned.add(w.de); (hooks.mark || markWord)(w.de, true); hooks.onWord?.(w.de, true); }
         else if (!retype) fail();
         fb.className = "feedback ok"; fb.innerHTML = (retype ? "Giusto, ora l'hai riscritta corretta." : hint ? "Giusto, ma con l'aiuto: la ritrovi più avanti." : pick(PRAISE)) + (r.caps ? `<br><span class="muted">Ricorda la maiuscola: <b>${esc(w.de)}</b></span>` : "");
         speak(w.de); fb.dataset.done = 1; inp.disabled = true; $("chk").innerHTML = `${ic("right")} Avanti`; ["hint", "show"].forEach(x => $(x).style.display = "none");

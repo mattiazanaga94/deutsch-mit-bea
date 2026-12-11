@@ -70,12 +70,21 @@ function bioHub(a, b, c) {
     <div class="sec"><h3>Simulazione d'esame</h3></div>
     <div class="mods">${mod(C.key + "/ia", "sparkles", "Esame orale con l'IA", "Il professore ti interroga e ti corregge", "#d6336c")}</div>`, { nav: C.key });
 }
+// Scrivi in tedesco a blocchi di 15 (ordine del PDF: prima le principali), si sblocca il blocco successivo
+function bioScrivi(pickB) {
+  const L = bioL, words = BIO_VOC.filter(v => v[3] === L).map(v => ({ de: v[0], it: v[2] })), blocks = [];
+  for (let k = 0; k < words.length; k += SCR_N) blocks.push(words.slice(k, k + SCR_N));
+  if (blocks.length > 1 && blocks[blocks.length - 1].length < 8) blocks[blocks.length - 2].push(...blocks.pop());
+  scrBlocksView({ key: C.key + "|" + L, blocks, name: C.title + " · " + LN(L), unit: "lezione", crumb: C.title + " · " + LN(L), nav: C.key,
+    self: b => { bioL = L; bioScrivi(b); }, mark: bioMark }, pickB);
+}
 function bioLesson(a, b) {
   const B = bioBase(), cloze = BIO_CLOZE.filter(bioOf), quiz = BIO_QUIZ.filter(bioOf), oral = BIO_ORAL.filter(bioOf), order = BIO_ORDER.filter(bioOf), slides = oral.length > 0;
   if (a === "lista") return bioList();
   if (a === "card") return bioCards(b);
   if (a === "articolo") return bioArticle();
-  if (a === "scrivi") return runCloze("Scrivi in tedesco", shuffle(b === "errori" ? bioWeak() : bioPool()).filter(bioWritable).slice(0, 12).map(bioWriteItem), BIO_OPT("scrivi" + (b ? "/" + b : "")));
+  if (a === "scrivi" && b === "errori") return runCloze("Scrivi in tedesco", shuffle(bioWeak()).filter(bioWritable).slice(0, 12).map(bioWriteItem), BIO_OPT("scrivi/errori"));
+  if (a === "scrivi") return bioScrivi(b === undefined || b === "" ? undefined : +b);
   if (a === "plurale") return runCloze("Il plurale", shuffle(bioPool().filter(v => isNoun(v) && bioPlural(v))).slice(0, 12).map(bioPlItem), BIO_OPT("plurale"));
   if (a === "slide") return runCloze("Completa le slide", shuffle(cloze).slice(0, 12).map(bioSlideItem), BIO_OPT("slide"));
   if (a === "quiz") return bioQuiz(quiz);
@@ -106,7 +115,7 @@ function bioLesson(a, b) {
       ${mod(B + "/card/de", "layers", "Flashcard tedesco → italiano", "Leggi il tedesco, ricorda l'italiano", "#0071e3")}
       ${mod(B + "/card/it", "layers", "Flashcard italiano → tedesco", "Di' la parola con l'articolo", "#bf5af2")}
       ${mod(B + "/articolo", "checksq", "der, die o das?", "L'articolo giusto per ogni sostantivo", "#e8590c")}
-      ${mod(B + "/scrivi", "pen", "Scrivi in tedesco", "Completa con articolo e parola", "#30b06a")}
+      ${mod(B + "/scrivi", "pen", "Scrivi in tedesco", "15 parole alla volta, poi si sbloccano le altre", "#30b06a")}
       ${mod(B + "/plurale", "pen", "Il plurale", "Scrivi la forma plurale", "#0d9488")}
       ${weak ? mod(B + "/scrivi/errori", "refresh", "Ripassa gli errori", weak + " parole sbagliate di recente", "#ff375f") : ""}
     </div>
