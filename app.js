@@ -7,7 +7,7 @@
 const KEY = "deutsch-bea-v1";
 const DEFAULTS = { xp: 0, streak: 0, best: 0, last: null, done: {}, words: {}, rate: 0.95, level: "B2", goal: 50, day: null, dayXP: 0,
   custom: [], exams: [], errors: [], hist: {}, tutorMsgs: 0, writings: 0, dictations: 0, theme: "auto", accent: "blue", voice: "",
-  freezes: 0, chest: null, badges: {}, gkey: "", gmodel: "", gmodelPro: "", lessonsSeen: {}, timed: true, schreib: [], unibz: [] };
+  freezes: 0, chest: null, badges: {}, gkey: "", gmodel: "", gmodelPro: "", lessonsSeen: {}, timed: true, schreib: [], unibz: [], fdir: "DE → IT" };
 let S = load();
 function load() {
   let d = {};
@@ -470,7 +470,7 @@ function dictionary(openId) {
       <div class="filters">${["Tutti", "B1", "B2"].map(l => `<button class="fchip ${dictF.level === l ? "on" : ""}" data-l="${l}">${l === "Tutti" ? "Tutti i livelli" : l}</button>`).join("")}</div>
       <select class="answer" id="topic">${topics.map(t => `<option ${t === dictF.topic ? "selected" : ""}>${t}</option>`).join("")}</select>
       <div class="row" style="margin-top:12px"><span class="tag">${res.length} voci</span><span class="spacer"></span><button class="btn soft" id="ai">${ic("sparkles")} Cerca con l'IA</button></div>
-      ${res.length ? `<div class="row" style="margin-top:10px"><button class="btn" data-go="flash/dict">${ic("layers")} Flashcard: ${esc(scope)} (${Math.min(res.length, 40)})</button>${res.length >= 4 ? `<button class="btn ghost" data-go="quiz/dict">${ic("checksq")} Test</button>` : ""}</div>` : ""}</div>
+      ${res.length ? `<div class="row" style="margin-top:12px"><small class="muted">Direzione flashcard</small>${seg("fdir", FDIRS, S.fdir)}</div><div class="row" style="margin-top:10px"><button class="btn" data-go="flash/dict">${ic("layers")} Flashcard: ${esc(scope)} (${Math.min(res.length, 40)})</button>${res.length >= 4 ? `<button class="btn ghost" data-go="quiz/dict">${ic("checksq")} Test</button>` : ""}</div>` : ""}</div>
     ${dictF.topic === "Tutti" && !dictF.q ? `<div class="card" style="cursor:pointer" id="wsec"><div class="row"><span class="chip" style="--c:#ff9f0a">${ic("pen")}</span><div><b>Verbi per scrivere un buon testo</b><br><small class="muted">${VOCAB.filter(v => v.topic === WRITE_TOPIC).length} verbi per e-mail, Forumsbeitrag e argomentazione · Schreiben B1/B2</small></div><span class="spacer"></span>${ic("right")}</div></div>` : dictF.topic === WRITE_TOPIC ? `<div class="card flat"><p class="muted" style="margin:0">Usa questi verbi al posto di <i>sagen, machen, finden</i>: rendono il testo più preciso e alzano il punteggio in <b>Wortschatz</b>. Ognuno ha l'esempio in una frase da esame.</p></div>` : ""}
     <div id="aires"></div>
     <div class="card">${res.map(v => `
@@ -482,6 +482,7 @@ function dictionary(openId) {
   qi.onkeydown = e => { if (e.key === "Enter" && !res.length) aiLookup(qi.value); };
   $app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { dictF.level = b.dataset.l; dictionary(); });
   $("topic").onchange = e => { dictF.topic = e.target.value; dictionary(); };
+  bindSeg("fdir", v => { S.fdir = v; save(); dictionary(); });
   if ($("wsec")) $("wsec").onclick = () => { dictF.topic = WRITE_TOPIC; dictF.level = "Tutti"; dictionary(); window.scrollTo(0, 0); };
   $("ai").onclick = () => aiLookup($("q").value);
   $app.querySelectorAll("[data-add]").forEach(b => b.onclick = e => { e.stopPropagation(); const v = VOCAB[b.dataset.add]; S.custom.push({ de: v.de, it: v.it }); save(); toast("Salvata nel tuo mazzo."); b.outerHTML = `<span class="badge ok">${ic("check")} Nel tuo mazzo</span>`; });
@@ -537,23 +538,28 @@ function vocabFor(id) {
   const fresh = shuffle(pool.filter(w => !S.words[w.de]));
   return [...due, ...fresh].slice(0, 20).concat(shuffle(pool)).filter((w, i, a) => a.findIndex(x => x.de === w.de) === i).slice(0, 20);
 }
+const FDIRS = ["DE → IT", "IT → DE", "Misto"];
 function flashcards(id) {
   const words = vocabFor(id); if (!words.length) return emptyState("Vocabolario", "Nessuna parola in questo mazzo.");
-  let i = 0, known = 0;
+  let i = 0, known = 0; const dirs = [];
   const draw = () => {
     if (i >= words.length) { addXP(10 + known); return finished("Mazzo completato", `${known} parole sapute su ${words.length}`, 10 + known, "flash/" + (id || "")); }
     const w = words[i];
-    view("Flashcard", `${stepbar(i, words.length)}
-      <div class="flash" id="fc"><div class="inner"><div class="face"><span class="tag">TEDESCO</span><div class="prompt" style="margin-top:10px">${esc(w.de)}</div><small>Tocca o premi Spazio per girare</small></div>
-        <div class="face back"><span class="tag" style="color:#fff;opacity:.8">ITALIANO</span><div class="prompt" style="margin-top:10px">${esc(w.it)}</div><small>${esc(w.de)}</small></div></div></div>
+    const it = S.fdir === "IT → DE" || (S.fdir === "Misto" && (dirs[i] ??= Math.random() < .5));
+    const front = it ? ["ITALIANO", w.it] : ["TEDESCO", w.de], back = it ? ["TEDESCO", w.de, w.it] : ["ITALIANO", w.it, w.de];
+    view("Flashcard", `<div class="row" style="justify-content:center;margin-bottom:12px">${seg("fdir", FDIRS, S.fdir)}</div>${stepbar(i, words.length)}
+      <div class="flash" id="fc"><div class="inner"><div class="face"><span class="tag">${front[0]}</span><div class="prompt" style="margin-top:10px">${esc(front[1])}</div><small>${it ? "Come si dice in tedesco? Tocca o premi Spazio" : "Tocca o premi Spazio per girare"}</small></div>
+        <div class="face back"><span class="tag" style="color:#fff;opacity:.8">${back[0]}</span><div class="prompt" style="margin-top:10px">${esc(back[1])}</div><small>${esc(back[2])}</small></div></div></div>
       <div class="row" style="justify-content:center"><button class="btn ghost" data-say="${esc(w.de)}">${ic("volume")} Ascolta</button>
         <button class="btn danger" id="no">${ic("refresh")} Da ripassare</button><button class="btn" id="yes">${ic("check")} La so</button></div>
       <p class="muted" style="text-align:center;margin-top:14px"><span class="kbd">Spazio</span> gira · <span class="kbd">1</span> da ripassare · <span class="kbd">2</span> la so</p>`, { back: true, crumb: "Esercizi", nav: "pratica" });
-    speak(w.de);
-    const fc = $("fc"); fc.onclick = () => fc.classList.toggle("flip");
+    if (!it) speak(w.de);
+    bindSeg("fdir", v => { S.fdir = v; save(); dirs.length = 0; draw(); });
+    const fc = $("fc"), flip = () => { fc.classList.toggle("flip"); if (it && fc.classList.contains("flip")) speak(w.de); };
+    fc.onclick = flip;
     const yes = () => { markWord(w.de, true); known++; i++; draw(); }, no = () => { markWord(w.de, false); if (words.filter(x => x === w).length < 2) words.push(w); i++; draw(); };
     $("yes").onclick = yes; $("no").onclick = no;
-    const kh = e => { if (e.target.tagName === "INPUT") return; if (e.code === "Space") { e.preventDefault(); fc.classList.toggle("flip"); } if (e.key === "2") yes(); if (e.key === "1") no(); };
+    const kh = e => { if (e.target.tagName === "INPUT") return; if (e.code === "Space") { e.preventDefault(); flip(); } if (e.key === "2") yes(); if (e.key === "1") no(); };
     document.addEventListener("keydown", kh); cleanup.push(() => document.removeEventListener("keydown", kh));
   };
   draw();
