@@ -79,7 +79,8 @@ function bioScrivi(pickB) {
     self: b => { bioL = L; bioScrivi(b); }, mark: bioMark }, pickB);
 }
 function bioLesson(a, b) {
-  const B = bioBase(), cloze = BIO_CLOZE.filter(bioOf), quiz = BIO_QUIZ.filter(bioOf), oral = BIO_ORAL.filter(bioOf), order = BIO_ORDER.filter(bioOf), slides = oral.length > 0;
+  const aud = C.AUDIO && C.AUDIO[bioL], B = bioBase(), cloze = BIO_CLOZE.filter(bioOf), quiz = BIO_QUIZ.filter(bioOf), oral = BIO_ORAL.filter(bioOf), order = BIO_ORDER.filter(bioOf), slides = oral.length > 0;
+  if (a === "ascolta" && aud) return bioListen();
   if (a === "lista") return bioList();
   if (a === "card") return bioCards(b);
   if (a === "articolo") return bioArticle();
@@ -102,6 +103,8 @@ function bioLesson(a, b) {
       <small class="muted">${esc(LD(bioL))}</small></div></div>
       <p class="muted" style="margin:12px 0 0">${pool.length} parole · ${known} consolidate${due ? ` · ${due} da ripassare` : ""}${slides ? ` · ${oral.length} domande d'esame` : " · slide non ancora caricate"}</p>
       <div class="progress thin" style="margin-top:10px"><i style="width:${pool.length ? known / pool.length * 100 : 0}%"></i></div></div>
+    ${aud ? `<div class="sec"><h3>Ascolta</h3></div>
+    <div class="mods">${mod(B + "/ascolta", "headphones", "Ascolta la lezione", `Spiegazione in tedesco e in italiano · ${aud.length} parti · circa ${bioAudMin(aud)} min`, "#5e5ce6")}</div>` : ""}
     ${slides ? `<div class="sec"><h3>Slide</h3></div>
     <div class="mods">
       ${mod(B + "/orale", "mic", "Domande d'esame", oral.length + " domande con risposta dalle slide", "#ff375f")}
@@ -121,6 +124,103 @@ function bioLesson(a, b) {
     </div>
     <div class="sec"><h3>Verifica</h3></div>
     <div class="mods">${mod(B + "/test", "grad", "Test misto", slides ? "Vocabolario + slide, 16 frasi" : "Vocabolario, 16 frasi", "#b8860b")}${mod(C.key + "/ia", "sparkles", "Esame orale con l'IA", "Il professore ti interroga", "#d6336c")}</div>`, { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
+}
+
+// ===== Ascolta la lezione: spiegazione letta in tedesco e/o in italiano (Web Speech API, gratis e offline) =====
+const bioAudMin = parts => Math.max(1, Math.round(parts.reduce((n, p) => n + p.de.split(" ").length + p.it.split(" ").length, 0) / 140));
+const AUD_MODES = ["Entrambe", "Tedesco", "Italiano"], AUD_RATES = ["0.8×", "1×", "1.2×"];
+function audVoice(lg) {
+  if (lg === "de") return mainVoice();
+  const vs = ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).filter(v => v.lang && v.lang.toLowerCase().startsWith("it"));
+  const sc = v => (/natural|neural|online|premium|enhanced/i.test(v.name) ? 10 : 0) + (/alice|federica|elsa|isabella|google/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : 0);
+  return vs.sort((a, b) => sc(b) - sc(a))[0] || null;
+}
+// Frasi brevi: su Chrome le frasi lunghe si interrompono, e la pausa riprende dalla frase corrente
+function audSplit(t) {
+  const out = [];
+  (t.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [t]).map(x => x.trim()).filter(Boolean).forEach(f => {
+    if (f.length <= 200) return out.push(f);
+    let cur = "";
+    f.split(/(?<=[,:;])\s+/).forEach(w => { if (cur && (cur + " " + w).length > 200) { out.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; });
+    if (cur) out.push(cur);
+  });
+  return out;
+}
+function bioListen() {
+  const L = bioL, parts = C.AUDIO[L], has = "speechSynthesis" in window;
+  const P = S.audioPref = Object.assign({ mode: AUD_MODES[0], rate: AUD_RATES[1] }, S.audioPref || {});
+  const sents = parts.map(p => ({ de: audSplit(p.de), it: audSplit(p.it) }));
+  let list = [], idx = 0, playing = false, gen = 0, lock = null, tm = null;
+  const build = () => {
+    const langs = P.mode === AUD_MODES[1] ? ["de"] : P.mode === AUD_MODES[2] ? ["it"] : ["de", "it"];
+    list = []; sents.forEach((x, i) => langs.forEach(lg => x[lg].forEach((s, j) => list.push({ i, lg, j, s }))));
+  };
+  const firstOf = i => Math.max(0, list.findIndex(c => c.i === i));
+  const span = (i, lg) => sents[i][lg].map((s, j) => `<span class="aud-s" id="as-${i}-${lg}-${j}">${esc(s)}</span>`).join(" ");
+  view("Ascolta · " + LN(L), `
+    <div class="card"><div class="row"><span class="chip lg" style="--c:#5e5ce6">${ic("headphones")}</span><div style="flex:1"><h2 style="margin:0">Ascolta la lezione</h2>
+      <small class="muted">${esc(LN(L))} · ${esc(LD(L))}</small></div></div>
+      <p class="muted" style="margin:12px 0 0">Ogni parte viene spiegata prima in tedesco e poi in italiano, solo con i contenuti delle slide. Tocca il titolo di una parte per ascoltarla da lì. Tieni lo schermo acceso: a schermo bloccato la voce si ferma.</p>
+      <div class="aud-opts"><div><span class="tag">LINGUA</span>${seg("amode", AUD_MODES, P.mode)}</div><div><span class="tag">VELOCITÀ</span>${seg("arate", AUD_RATES, P.rate)}</div></div>
+      <p class="muted" id="anote" style="margin:10px 0 0" hidden></p></div>
+    ${parts.map((p, i) => `<div class="card aud-part" id="ap-${i}">
+      <button class="aud-h" data-ai="${i}"><span class="aud-n">${i + 1}</span><span style="flex:1;text-align:left"><b>${esc(p.tde)}</b><br><small class="muted">${esc(p.t)}</small></span>${ic("play")}</button>
+      <p class="aud-de">${span(i, "de")}</p><p class="aud-it muted">${span(i, "it")}</p></div>`).join("")}
+    <div class="aud-ctl">
+      <div style="flex:1;min-width:0"><small class="muted aud-pos" id="apos"></small><div class="progress thin" style="margin-top:6px"><i id="abar" style="width:0"></i></div></div>
+      <button class="iconbtn" id="aprev" aria-label="Parte precedente" title="Parte precedente">${ic("skipb")}</button>
+      <button class="btn aud-play" id="aplay" aria-label="Riproduci">${ic("play")}</button>
+      <button class="iconbtn" id="anext" aria-label="Parte successiva" title="Parte successiva">${ic("skipf")}</button>
+      <button class="iconbtn" id="astop" aria-label="Stop" title="Stop">${ic("stop")}</button>
+    </div>`, { crumb: C.title + " · " + LN(L), back: bioBase(), nav: C.key });
+  const note = t => { const n = $("anote"); n.hidden = !t; n.textContent = t || ""; };
+  if (!has) note("Questo browser non supporta la lettura ad alta voce. Usa Safari su iPhone o Chrome/Edge su PC.");
+  const wake = async on => {
+    try { if (on && !lock && navigator.wakeLock) lock = await navigator.wakeLock.request("screen"); else if (!on && lock) { lock.release(); lock = null; } } catch { lock = null; }
+  };
+  const ui = () => {
+    const c = list[idx], cur = c ? c.i : 0;
+    $("aplay").innerHTML = ic(playing ? "pause" : "play"); $("aplay").setAttribute("aria-label", playing ? "Pausa" : "Riproduci");
+    $("apos").textContent = `Parte ${cur + 1} di ${parts.length} · ${parts[cur].t}`;
+    $("abar").style.width = (list.length ? idx / list.length * 100 : 0) + "%";
+    document.querySelectorAll(".aud-s.now").forEach(e => e.classList.remove("now"));
+    document.querySelectorAll(".aud-part.on").forEach(e => e.classList.remove("on"));
+    if (c && (playing || idx > 0)) {
+      $("ap-" + c.i).classList.add("on");
+      const el = $(`as-${c.i}-${c.lg}-${c.j}`); el.classList.add("now");
+      if (playing) { const r = el.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 170) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    }
+  };
+  const halt = () => { gen++; clearTimeout(tm); if (has) speechSynthesis.cancel(); };
+  function next() {
+    const c = list[idx];
+    if (!c) { playing = false; idx = 0; wake(false); ui(); toast("Lezione finita"); return; }
+    ui();
+    const g = gen, u = new SpeechSynthesisUtterance(c.s), v = audVoice(c.lg);
+    u.lang = c.lg === "de" ? "de-DE" : "it-IT"; u.rate = parseFloat(P.rate) || 1; if (v) u.voice = v;
+    if (c.lg === "it" && !v && P.mode !== AUD_MODES[1]) note("Sul dispositivo non c'è una voce italiana: l'italiano potrebbe essere letto con un'altra voce. Su iPhone: Impostazioni › Accessibilità › Contenuto letto › Voci › Italiano.");
+    const go = () => {
+      if (g !== gen) return;
+      const n = list[idx + 1]; idx++;
+      // pausa più lunga quando cambia lingua o parte
+      tm = setTimeout(() => { if (g === gen) next(); }, !n ? 0 : n.i !== c.i ? 900 : n.lg !== c.lg ? 650 : 120);
+    };
+    u.onend = go;
+    u.onerror = e => { if (e.error !== "interrupted" && e.error !== "canceled") go(); };
+    speechSynthesis.speak(u);
+  }
+  const play = () => { if (!has) return; halt(); playing = true; wake(true); next(); };
+  const pause = () => { halt(); playing = false; wake(false); ui(); };
+  const jump = i => { idx = firstOf(Math.max(0, Math.min(parts.length - 1, i))); if (playing) play(); else ui(); };
+  build(); ui();
+  $("aplay").onclick = () => (playing ? pause() : play());
+  $("astop").onclick = () => { pause(); idx = 0; ui(); };
+  $("aprev").onclick = () => { const c = list[idx]; jump(c ? (idx - firstOf(c.i) > 2 ? c.i : c.i - 1) : 0); };
+  $("anext").onclick = () => { const c = list[idx]; jump(c ? c.i + 1 : 0); };
+  document.querySelectorAll("[data-ai]").forEach(b => b.onclick = () => { idx = firstOf(+b.dataset.ai); play(); });
+  bindSeg("amode", v => { const c = list[idx]; P.mode = v; save(); build(); idx = firstOf(c ? c.i : 0); $("amode").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); playing ? play() : ui(); });
+  bindSeg("arate", v => { P.rate = v; save(); $("arate").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); if (playing) play(); });
+  cleanup.push(() => { halt(); wake(false); });
 }
 
 let bioQ = "";
