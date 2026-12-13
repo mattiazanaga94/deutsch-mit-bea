@@ -479,5 +479,6 @@ const bioHub = makeSubject({
   key: "biologia", store: "bio", title: "Biologia", color: "#30b06a", icon: "lightbulb",
   course: "Didaktik der Biologie und der Chemie · Prof. Wagensommer · solo i contenuti di slide e vocabolario",
   exam: "«Didaktik der Biologie und der Chemie: inhaltliche Vertiefung» (Prof. Wagensommer, Universität Bozen, Bildungswissenschaften für den Primarbereich)",
-  VOC: BIO_VOC, LESSONS: BIO_LESSONS, CLOZE: BIO_CLOZE, QUIZ: BIO_QUIZ, ORAL: BIO_ORAL, ORDER: BIO_ORDER
+  VOC: BIO_VOC, LESSONS: BIO_LESSONS, CLOZE: BIO_CLOZE, QUIZ: BIO_QUIZ, ORAL: BIO_ORAL, ORDER: BIO_ORDER,
+  get AUDIO() { return typeof BIO_AUDIO !== "undefined" ? BIO_AUDIO : null; }
 });
