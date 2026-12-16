@@ -1,0 +1,140 @@
+// ===== Biologia · slide «Lezione 7 – Wagensommer» (slide 142-157): solo contenuti delle slide =====
+BIO_CLOZE.push(...[
+  // Trentino-Südtirol
+  { s: "In Trentino-Südtirol kommt {vorwiegend} der gemäßigte {Nadelwald} vor.", it: "In Trentino-Alto Adige si trova prevalentemente la foresta temperata di conifere.", t: "Biom in Trentino-Südtirol" },
+  { s: "{Teilweise} (im Trentino) kommt der gemäßigte {laubabwerfende} Wald vor.", it: "In parte (in Trentino) si trova la foresta decidua temperata.", t: "Biom in Trentino-Südtirol" },
+  // Gemäßigter Nadelwald
+  { s: "Gemäßigte Nadelwälder wachsen in {Berggebieten} mit heißen Sommern, {kalten} Wintern und genügend Niederschlägen.", it: "Le foreste temperate di conifere crescono in zone di montagna con estati calde, inverni freddi e precipitazioni sufficienti.", t: "Gemäßigter Nadelwald" },
+  { s: "Die jährlichen Niederschlagsmengen liegen zwischen {500} und {1200} mm (manchmal bis zu 1500 mm).", it: "Le precipitazioni annue sono tra 500 e 1.200 mm (a volte fino a 1.500 mm).", t: "Gemäßigter Nadelwald" },
+  { s: "Sie bestehen hauptsächlich aus {immergrünen} Nadelbäumen wie Mammutbäumen, Zedern, Zypressen, {Tannen}, {Fichten}, Kiefern und Eiben.", it: "Sono fatte soprattutto di conifere sempreverdi come sequoie, cedri, cipressi, abeti bianchi, abeti rossi, pini e tassi.", t: "Gemäßigter Nadelwald" },
+  { s: "Nadelbäume sind bis auf wenige {Ausnahmen} immergrün.", it: "Le conifere sono sempreverdi salvo poche eccezioni.", t: "Gemäßigter Nadelwald" },
+  { s: "In Europa ist die {Lärche} die einzige {laubabwerfende} Nadelbaumart.", it: "In Europa il larice è l'unica conifera a foglie caduche.", t: "Gemäßigter Nadelwald" },
+  { s: "Fauna: Hirsche, Rehe, Wölfe, Füchse, Luchse, Braunbären, Eichhörnchen, {Spechte}, Eulen, {Auerhühner} usw.", it: "Fauna: cervi, caprioli, lupi, volpi, linci, orsi bruni, scoiattoli, picchi, gufi, galli cedroni ecc.", t: "Gemäßigter Nadelwald" },
+  { s: "Gemäßigte Nadelwälder sind typisch für Berggebiete wie Rocky Mountains, {Alpen}, {Karpaten} und Teile des Himalayas.", it: "Le foreste temperate di conifere sono tipiche di montagne come Montagne Rocciose, Alpi, Carpazi e parti dell'Himalaya.", t: "Gemäßigter Nadelwald" },
+  // Höhenstufen
+  { s: "Die {Höhenstufen} der Vegetation zeigen, wie sich die Vegetation mit der {Höhe} verändert.", it: "Le fasce altitudinali mostrano come cambia la vegetazione con l'altitudine.", t: "Höhenstufen" },
+  { s: "In Norditalien wachsen in der {Ebene} Eichen-{Hainbuchen}-Wälder.", it: "Nel Nord Italia in pianura crescono boschi di querce e carpini.", t: "Höhenstufen" },
+  { s: "Oberhalb der {Baumgrenze} findet man {Heiden} und Grasland.", it: "Sopra il limite degli alberi ci sono brughiere e praterie.", t: "Höhenstufen" },
+  { s: "In den höheren Lagen wachsen nur noch {Algen}, Moose und {Flechten}.", it: "Alle quote più alte crescono solo alghe, muschi e licheni.", t: "Höhenstufen" },
+  { s: "In Mittel- und Süditalien wachsen ganz unten {Steineichenwälder} und {Macchia}.", it: "Nel Centro-Sud Italia in basso crescono leccete e macchia.", t: "Höhenstufen" },
+  // Thermophil
+  { s: "Thermophile laubabwerfende Wälder wachsen in {hügeligen} Gebieten.", it: "I boschi decidui termofili crescono in zone collinari.", t: "Thermophile Wälder" },
+  { s: "{Thermophil}: Lebewesen, das {warme} Lebensräume bevorzugt.", it: "Termofilo: essere vivente che preferisce ambienti caldi.", t: "Thermophile Wälder" },
+  { s: "Laubabwerfende Arten verlieren ihre {Blätter} vor (oder während) der {ungünstigen} Jahreszeit.", it: "Le specie decidue perdono le foglie prima (o durante) la stagione sfavorevole.", t: "Thermophile Wälder" },
+  { s: "Hauptarten der thermophilen Wälder: {Eichen}, Hainbuchen, Ahorne, Eschen, Mehlbeeren, {Weißdorne}, wilde Rosen, Heidekräuter.", it: "Specie principali dei boschi termofili: querce, carpini, aceri, frassini, sorbi, biancospini, rose selvatiche, eriche.", t: "Thermophile Wälder" },
+  // Mesophil
+  { s: "{Mesophil}: Pflanze mit {mittleren} ökologischen Bedürfnissen, besonders beim {Wasserbedarf}.", it: "Mesofilo: pianta con esigenze ecologiche medie, soprattutto per il fabbisogno d'acqua.", t: "Mesophile Laubmischwälder" },
+  { s: "Mesophile Wälder benötigen eine {durchschnittliche} Wasserversorgung (weder viel noch wenig Wasser).", it: "I boschi mesofili hanno bisogno di un apporto d'acqua medio (né molta né poca).", t: "Mesophile Laubmischwälder" },
+  { s: "Hauptbaumarten der mesophilen Wälder: Eichen, Hainbuchen, {Hopfenbuche}, Ahorne, {Linden}, Eschen.", it: "Alberi principali dei boschi mesofili: querce, carpini, carpino nero, aceri, tigli, frassini.", t: "Mesophile Laubmischwälder" },
+  // Rotbuchenwälder
+  { s: "Montane laubabwerfende Wälder sind {Rotbuchenwälder} und wachsen in den {Bergen}.", it: "I boschi decidui montani sono faggete e crescono in montagna.", t: "Rotbuchenwälder" },
+  { s: "Im {Apennin} wachsen Rotbuchenwälder von etwa {800} m bis zur Waldgrenze.", it: "Nell'Appennino le faggete crescono da circa 800 m fino al limite del bosco.", t: "Rotbuchenwälder" },
+  { s: "Die Waldgrenze liegt im Apennin auf etwa {1650–1700} m über dem Meeresspiegel.", it: "Il limite del bosco nell'Appennino è a circa 1.650-1.700 m s.l.m.", t: "Rotbuchenwälder" },
+  { s: "In den {Alpen} sind Rotbuchenwälder {seltener}.", it: "Nelle Alpi le faggete sono più rare.", t: "Rotbuchenwälder" },
+  // Montane Nadelwälder
+  { s: "Montane Nadelwälder sind der am weitesten verbreitete {Waldtyp} in den {Alpen}.", it: "I boschi montani di conifere sono il tipo di bosco più diffuso nelle Alpi.", t: "Montane Nadelwälder" },
+  { s: "Die Waldgrenze liegt in den Alpen auf etwa {1900-2200} m ü. d. M.", it: "Il limite del bosco nelle Alpi è a circa 1.900-2.200 m s.l.m.", t: "Montane Nadelwälder" },
+  { s: "Hauptbaumarten: {Fichte} (abete rosso), {Weißtanne} (abete bianco), {Lärche} (larice), Kiefern (pino).", it: "Alberi principali: abete rosso, abete bianco, larice, pini.", t: "Montane Nadelwälder" },
+  { s: "Die Lärche verliert ihre Blätter vor der ungünstigen Jahreszeit alle {gleichzeitig}.", it: "Il larice perde le foglie tutte insieme prima della stagione sfavorevole.", t: "Montane Nadelwälder" },
+  // Heiden
+  { s: "{Heide}: überwiegend aus {Sträuchern} bestehende Pflanzenformation auf nährstoff- und {humusarmen} Böden.", it: "Brughiera: formazione vegetale fatta soprattutto di arbusti su suoli poveri di nutrienti e humus.", t: "Alpine Heiden" },
+  { s: "{Azidophil}: Lebewesen, das auf Böden mit {saurem} pH-Wert (pH < 7) wächst.", it: "Acidofilo: essere vivente che cresce su suoli con pH acido (pH < 7).", t: "Alpine Heiden" },
+  { s: "Saure Böden sind im Allgemeinen {silikatische} oder {tonige} Böden.", it: "I suoli acidi sono in genere silicatici o argillosi.", t: "Alpine Heiden" },
+  { s: "Hauptstraucharten der azidophilen Heiden: {Besenheide}, Heidel-/Preiselbeere, {Alpenrosen}, strauchige Kiefern.", it: "Arbusti principali delle brughiere acidofile: brugo, mirtillo, rododendri, pini arbustivi.", t: "Alpine Heiden" },
+  { s: "{Basophil}: Lebewesen, das auf Böden mit {basischem} (= alkalischem) pH-Wert (pH > 7) wächst.", it: "Basofilo: essere vivente che cresce su suoli con pH basico (alcalino) (pH > 7).", t: "Alpine Heiden" },
+  { s: "Basische Böden sind in der Regel {Karbonatböden} ({Kalkstein}, Dolomit usw.).", it: "I suoli basici sono di solito carbonatici (calcare, dolomia ecc.).", t: "Alpine Heiden" },
+  { s: "Hauptstraucharten der basophilen Heiden: {Wacholder}, {Heidekräuter}, strauchige Kiefern, Alpenrosen.", it: "Arbusti principali delle brughiere basofile: ginepro, eriche, pini arbustivi, rododendri.", t: "Alpine Heiden" },
+  // Grasland
+  { s: "{Grasland}: Pflanzenformation, die hauptsächlich aus {krautigen} Arten besteht.", it: "Prateria: formazione vegetale fatta soprattutto di specie erbacee.", t: "Alpines Grasland" },
+  { s: "{Alpin}: der hohen Berge, wo der {Schnee} in den kalten Monaten liegen bleibt.", it: "Alpino: delle alte montagne, dove la neve resta nei mesi freddi.", t: "Alpines Grasland" },
+  { s: "Alpines Grasland liegt von etwa {2000–2200} m bis etwa {2600–3000} m über dem Meeresspiegel.", it: "La prateria alpina va da circa 2.000-2.200 m a circa 2.600-3.000 m s.l.m.", t: "Alpines Grasland" },
+  { s: "{Primär}: dessen Vorkommen nicht auf {menschliches} Handeln zurückzuführen ist.", it: "Primario: la cui presenza non è dovuta all'azione dell'uomo.", t: "Alpines Grasland" },
+  { s: "Hauptarten: {Süßgräser} (graminacee), {Sauergräser} (ciperacee), {Edelweiss}, „krautige“ Weiden.", it: "Specie principali: graminacee, ciperacee, stella alpina, salici «erbacei».", t: "Alpines Grasland" },
+  // Ökosystemdienstleistungen
+  { s: "Ökosystemleistungen sind {lebenswichtige} Leistungen, die natürliche Ökosysteme {unentgeltlich} erbringen.", it: "I servizi ecosistemici sono prestazioni vitali che gli ecosistemi naturali forniscono gratuitamente.", t: "Ökosystemdienstleistungen" },
+  { s: "Es handelt sich um vielfache {Vorteile}, die Ökosysteme für die {Menschheit} erbringen.", it: "Sono molteplici benefici che gli ecosistemi forniscono all'umanità.", t: "Ökosystemdienstleistungen" },
+  { s: "Man kann Ökosystemleistungen auch {monetarisieren}: Sie haben einen sehr hohen {wirtschaftlichen} Wert.", it: "Si possono anche monetizzare: hanno un valore economico molto alto.", t: "Ökosystemdienstleistungen" },
+  { s: "Es gibt {drei} Hauptkategorien von ÖL sowie eine {vierte} Kategorie, die alle anderen aufrechterhält.", it: "Ci sono tre categorie principali di SE e una quarta che sostiene tutte le altre.", t: "Ökosystemdienstleistungen" },
+  { s: "Zu den {unterstützenden} ÖL gehören Nährstoffkreislauf, {Bodenbildung}, {Photosynthese} sowie Lebensraum und Artenvielfalt.", it: "Ai SE di supporto appartengono ciclo dei nutrienti, formazione del suolo, fotosintesi, habitat e biodiversità.", t: "Ökosystemdienstleistungen" },
+  { s: "Je {vielfältiger} ein Ökosystem ist, desto besser kann es sich an {Veränderungen} anpassen.", it: "Più un ecosistema è vario, meglio si adatta ai cambiamenti.", t: "Ökosystemdienstleistungen" },
+  { s: "Zu den {regulierenden} ÖL gehören Klimaregulierung, {Wasserreinigung}, Sauerstoffproduktion und {Bestäubung}.", it: "Ai SE di regolazione appartengono regolazione del clima, depurazione dell'acqua, produzione di ossigeno e impollinazione.", t: "Ökosystemdienstleistungen" },
+  { s: "{Bereitstellende} ÖL liefern Nahrung, {Rohstoffe}, sauberes Trinkwasser, Energie und {Medikamente}.", it: "I SE di approvvigionamento forniscono cibo, materie prime, acqua potabile, energia e medicinali.", t: "Ökosystemdienstleistungen" },
+  { s: "{Kulturelle} ÖL sind Werte wie Schönheit, {Erholung}, Bildung, kulturelle Identität und Tourismus.", it: "I SE culturali sono valori come bellezza, svago, educazione, identità culturale e turismo.", t: "Ökosystemdienstleistungen" },
+  { s: "Um das {Bürgerbewusstsein} zu entwickeln, ist {Wissen} erforderlich – daher die Bedeutung der {Umwelterziehung}.", it: "Per sviluppare la coscienza civica serve conoscenza: da qui l'importanza dell'educazione ambientale.", t: "Ökosystemdienstleistungen" },
+  // Wasserkreislauf
+  { s: "Der Erde steht eine {begrenzte} Menge an Wasser zur Verfügung, die im {Wasserkreislauf} kontinuierlich recycelt wird.", it: "La Terra ha una quantità limitata di acqua, che viene riciclata continuamente nel ciclo dell'acqua.", t: "Wasserkreislauf" },
+  { s: "Das Wasser aus unseren Wasserhähnen ist dasselbe, das vor {4} {Milliarden} Jahren auf der Erde vorhanden war.", it: "L'acqua dei nostri rubinetti è la stessa che c'era sulla Terra 4 miliardi di anni fa.", t: "Wasserkreislauf" },
+  { s: "{Verdunstung}: Übergang des Wassers von flüssig in {gasförmig} (Wasserdampf).", it: "Evaporazione: passaggio dell'acqua da liquida a gassosa (vapore acqueo).", t: "Wasserkreislauf" },
+  { s: "{Kondensation}: Übergang des Wassers von gasförmig in {flüssig}.", it: "Condensazione: passaggio dell'acqua da gassosa a liquida.", t: "Wasserkreislauf" },
+  { s: "{Speicherung}: Im {Grundwasser}, zum Teil auch in den {Gletschern}, wird das Wasser gespeichert.", it: "Accumulo: l'acqua viene immagazzinata nelle falde, in parte anche nei ghiacciai.", t: "Wasserkreislauf" }
+].map(x => Object.assign(x, { L: 7 })));
+
+BIO_QUIZ.push(...[
+  { q: "Welches Biom kommt vorwiegend in Trentino-Südtirol vor?", o: ["Der gemäßigte Nadelwald", "Der Regenwald", "Die Tundra", "Die mediterrane Macchia"] },
+  { q: "Wo kommt in der Region teilweise der gemäßigte laubabwerfende Wald vor?", o: ["Im Trentino", "In ganz Südtirol über 2.000 m", "Nirgends", "Nur im Vinschgau"] },
+  { q: "Wie viel Niederschlag hat der gemäßigte Nadelwald?", o: ["500–1200 mm (manchmal bis 1500 mm)", "200–300 mm", "2.000–4.000 mm", "Unter 100 mm"] },
+  { q: "Welche ist die einzige laubabwerfende Nadelbaumart in Europa?", o: ["Die Lärche", "Die Fichte", "Die Weißtanne", "Die Kiefer"] },
+  { q: "Welches Gebirge ist KEIN Beispiel für gemäßigte Nadelwälder auf der Folie?", o: ["Die Anden", "Die Alpen", "Die Karpaten", "Die Rocky Mountains"] },
+  { q: "Welcher Vogel lebt im gemäßigten Nadelwald?", o: ["Auerhuhn", "Papagei", "Kolibri", "Flamingo"] },
+  { q: "Was wächst in Norditalien in der Ebene?", o: ["Eichen-Hainbuchen-Wälder", "Nadelwälder", "Heiden und Grasland", "Algen, Moose, Flechten"] },
+  { q: "Was wächst oberhalb der Baumgrenze?", o: ["Heiden und Grasland", "Eichenwälder", "Rotbuchenwälder", "Steineichenwälder"] },
+  { q: "Was wächst in Mittel- und Süditalien in den tiefsten Lagen (am Meer)?", o: ["Steineichenwälder und Macchia", "Nadelwälder", "Gebüsch und Grasland", "Rotbuchenwälder"] },
+  { q: "Was bedeutet „thermophil“?", o: ["Ein Lebewesen, das warme Lebensräume bevorzugt", "Ein Lebewesen, das saure Böden bevorzugt", "Eine Pflanze mit mittlerem Wasserbedarf", "Ein Lebewesen, das Kälte bevorzugt"] },
+  { q: "Wo wachsen thermophile laubabwerfende Wälder?", o: ["Auf Hügeln", "Über der Baumgrenze", "Im Regenwald", "In der Tundra"] },
+  { q: "Was sind laubabwerfende Arten?", o: ["Arten, die ihre Blätter vor (oder während) der ungünstigen Jahreszeit verlieren", "Arten, die immer grün sind", "Arten ohne Blätter", "Arten, die nur auf sauren Böden wachsen"] },
+  { q: "Was bedeutet „mesophil“?", o: ["Mittlere ökologische Bedürfnisse, besonders beim Wasser", "Sehr hoher Wasserbedarf", "Bevorzugt warme Lebensräume", "Wächst auf basischen Böden"] },
+  { q: "Welche Baumart gehört zu den mesophilen Laubmischwäldern?", o: ["Hopfenbuche", "Lärche", "Steineiche", "Fichte"] },
+  { q: "Welche Hauptbaumart haben die montanen laubabwerfenden Wälder?", o: ["Rotbuche (Fagus sylvatica)", "Fichte (Picea abies)", "Steineiche", "Lärche"] },
+  { q: "Wo liegt die Waldgrenze im Apennin?", o: ["Auf etwa 1650–1700 m", "Auf etwa 1900–2200 m", "Auf etwa 800 m", "Auf etwa 3000 m"] },
+  { q: "Wo liegt die Waldgrenze in den Alpen?", o: ["Auf etwa 1900–2200 m", "Auf etwa 1650–1700 m", "Auf etwa 800 m", "Auf etwa 3500 m"] },
+  { q: "Welcher Waldtyp ist in den Alpen am weitesten verbreitet?", o: ["Montane Nadelwälder", "Rotbuchenwälder", "Thermophile Eichenwälder", "Mediterrane Wälder"] },
+  { q: "Was bedeutet „Fichte“ auf Italienisch?", o: ["Abete rosso / peccio", "Abete bianco", "Larice", "Pino"] },
+  { q: "Was bedeutet „Weißtanne“ auf Italienisch?", o: ["Abete bianco", "Abete rosso", "Larice", "Faggio"] },
+  { q: "Was ist eine Heide?", o: ["Eine Pflanzenformation überwiegend aus Sträuchern auf nährstoff- und humusarmen Böden", "Eine Pflanzenformation aus krautigen Arten", "Ein dichter Laubwald", "Ein See in den Alpen"] },
+  { q: "Was bedeutet „azidophil“?", o: ["Wächst auf Böden mit saurem pH-Wert (pH < 7)", "Wächst auf Böden mit basischem pH-Wert (pH > 7)", "Bevorzugt warme Lebensräume", "Braucht viel Wasser"] },
+  { q: "Was bedeutet „basophil“?", o: ["Wächst auf Böden mit basischem pH-Wert (pH > 7)", "Wächst auf Böden mit saurem pH-Wert (pH < 7)", "Wächst nur im Wasser", "Bevorzugt warme Lebensräume"] },
+  { q: "Welche Böden sind meist basisch?", o: ["Karbonatböden (Kalkstein, Dolomit)", "Silikatische Böden", "Tonige Böden", "Permafrostböden"] },
+  { q: "Welcher Strauch ist typisch für basophile Heiden?", o: ["Wacholder (Juniperus)", "Besenheide (Calluna vulgaris)", "Myrte", "Mastixstrauch"] },
+  { q: "Welcher Strauch ist typisch für azidophile Heiden?", o: ["Besenheide (Calluna vulgaris)", "Wacholder (Juniperus)", "Cotoneaster", "Arctostaphylos"] },
+  { q: "Was bedeutet „primär“ beim alpinen Grasland?", o: ["Sein Vorkommen ist nicht auf menschliches Handeln zurückzuführen", "Es wurde vom Menschen angelegt", "Es ist das älteste Grasland Europas", "Es wächst nur im Frühling"] },
+  { q: "Zwischen welchen Höhen liegt das alpine Grasland?", o: ["Von etwa 2000–2200 m bis etwa 2600–3000 m", "Von 0 bis 800 m", "Von 800 bis 1700 m", "Über 4000 m"] },
+  { q: "Welche Pflanze gehört zum primären alpinen Grasland?", o: ["Edelweiss (Leontopodium)", "Steineiche", "Myrte", "Rotbuche"] },
+  { q: "Was sind Ökosystemdienstleistungen?", o: ["Lebenswichtige Leistungen, die Ökosysteme unentgeltlich für die Menschheit erbringen", "Bezahlte Dienste von Naturparks", "Gesetze zum Naturschutz", "Leistungen der Landwirtschaft"] },
+  { q: "Welche ÖL-Kategorie bildet die Grundlage für alle anderen?", o: ["Die unterstützenden ÖL", "Die kulturellen ÖL", "Die bereitstellenden ÖL", "Die regulierenden ÖL"] },
+  { q: "Zu welcher Kategorie gehört die Bestäubung?", o: ["Regulierende ÖL", "Kulturelle ÖL", "Bereitstellende ÖL", "Keine"] },
+  { q: "Zu welcher Kategorie gehören Nahrung, Rohstoffe und Medikamente?", o: ["Bereitstellende ÖL", "Regulierende ÖL", "Kulturelle ÖL", "Unterstützende ÖL"] },
+  { q: "Zu welcher Kategorie gehören Erholung und Tourismus?", o: ["Kulturelle ÖL", "Regulierende ÖL", "Bereitstellende ÖL", "Unterstützende ÖL"] },
+  { q: "Warum ist Umwelterziehung wichtig?", o: ["Für das Bürgerbewusstsein ist Wissen erforderlich", "Weil Ökosysteme Geld kosten", "Weil sie gesetzlich verboten ist", "Weil es keine Ökosystemleistungen gibt"] },
+  { q: "Aus wie vielen Hauptphasen besteht der Wasserkreislauf?", o: ["4", "2", "3", "6"] },
+  { q: "Was ist Verdunstung?", o: ["Übergang des Wassers von flüssig in gasförmig", "Übergang von gasförmig in flüssig", "Fallen der Wassertröpfchen auf die Erde", "Speicherung im Grundwasser"] },
+  { q: "Was ist Kondensation?", o: ["Übergang des Wassers von gasförmig in flüssig", "Übergang von flüssig in gasförmig", "Speicherung in Gletschern", "Gefrieren des Bodens"] }
+].map(x => Object.assign(x, { L: 7 })));
+
+BIO_ORAL.push(...[
+  { q: "Welches Biom kommt in Trentino-Südtirol vor? Beschreiben Sie es.", it: "Quale bioma si trova in Trentino-Alto Adige? Lo descriva.",
+    a: ["Vorwiegend der gemäßigte Nadelwald, im Trentino teilweise der gemäßigte laubabwerfende Wald.", "Gemäßigte Nadelwälder wachsen in Berggebieten mit heißen Sommern, kalten Wintern und 500–1200 mm Niederschlag.", "Bäume: vor allem immergrüne Nadelbäume wie Tannen, Fichten, Kiefern, Eiben; die Lärche ist die einzige laubabwerfende Nadelbaumart in Europa.", "Fauna: Hirsche, Rehe, Wölfe, Füchse, Luchse, Braunbären, Eichhörnchen, Spechte, Eulen, Auerhühner.", "Typisch für Berggebiete gemäßigter Regionen: Alpen, Rocky Mountains, Karpaten, Teile des Himalayas."] },
+  { q: "Erklären Sie die Höhenstufen der Vegetation in Norditalien.", it: "Spieghi le fasce altitudinali della vegetazione nel Nord Italia.",
+    a: ["Die Vegetation ändert sich mit der Höhe: von der Ebene bis zu den Alpen.", "In der Ebene: Eichen-Hainbuchen-Wälder; in den Hügeln: Eichenwälder; in niedrigen Berglagen: Mischwälder.", "Im Mittelgebirge: Nadel- und Rotbuchenwälder; im Mittel-/Hochgebirge: Nadelwälder.", "Oberhalb der Baumgrenze: Heiden und Grasland; in den höheren Lagen: Algen, Moose, Flechten.", "In Mittel- und Süditalien beginnt die Abfolge am Meer mit Steineichenwäldern und Macchia."] },
+  { q: "Was sind thermophile und mesophile Wälder?", it: "Che cosa sono i boschi termofili e mesofili?",
+    a: ["Thermophil: Lebewesen, das warme Lebensräume bevorzugt. Thermophile laubabwerfende Wälder wachsen auf Hügeln.", "Hauptarten: Eichen, Hainbuchen, Ahorne, Eschen, Mehlbeeren, Weißdorne, wilde Rosen, Heidekräuter.", "Mesophil: Pflanze mit mittleren ökologischen Bedürfnissen, vor allem beim Wasserbedarf (weder viel noch wenig Wasser).", "Mesophile Laubmischwälder: Eichen, Hainbuchen, Hopfenbuche, Ahorne, Linden, Eschen.", "Beide bestehen aus laubabwerfenden Arten, die ihre Blätter vor der ungünstigen Jahreszeit (in Europa im Winter) verlieren."] },
+  { q: "Beschreiben Sie die Rotbuchenwälder und die montanen Nadelwälder.", it: "Descriva le faggete e i boschi montani di conifere.",
+    a: ["Rotbuchenwälder sind montane laubabwerfende Wälder; im Apennin sehr verbreitet (von etwa 800 m bis zur Waldgrenze bei 1650–1700 m), in den Alpen seltener.", "Hauptbaumarten: Rotbuche (Fagus sylvatica), Ahorne, Linden, Eschen.", "Montane Nadelwälder sind der am weitesten verbreitete Waldtyp in den Alpen, bis zur Waldgrenze bei 1900–2200 m.", "Hauptbaumarten: Fichte (abete rosso), Weißtanne (abete bianco), Lärche (larice), Kiefern (pino).", "Die Lärche ist die einzige laubabwerfende Nadelbaumart in Europa: Sie verliert alle Blätter gleichzeitig."] },
+  { q: "Was ist der Unterschied zwischen azidophilen und basophilen Heiden?", it: "Qual è la differenza tra brughiere acidofile e basofile?",
+    a: ["Heide: Pflanzenformation überwiegend aus Sträuchern auf nährstoff- und humusarmen Böden.", "Azidophil: wächst auf sauren Böden (pH < 7), meist silikatisch oder tonig. Sträucher: Besenheide, Heidel-/Preiselbeere, Alpenrosen, strauchige Kiefern.", "Basophil: wächst auf basischen (alkalischen) Böden (pH > 7), meist Karbonatböden wie Kalkstein und Dolomit.", "Sträucher der basophilen Heiden: Wacholder, Heidekräuter, strauchige Kiefern, Alpenrosen, Arctostaphylos, Cotoneaster."] },
+  { q: "Was ist primäres alpines Grasland?", it: "Che cos'è la prateria alpina primaria?",
+    a: ["Grasland: Pflanzenformation, die hauptsächlich aus krautigen Arten besteht.", "Alpin: der hohen Berge, wo der Schnee in den kalten Monaten liegen bleibt (etwa 2000–2200 m bis 2600–3000 m).", "Primär: sein Vorkommen ist nicht auf menschliches Handeln zurückzuführen.", "Hauptarten: Süßgräser (Sesleria, Festuca), Sauergräser (Carex), Edelweiss, „krautige“ Weiden. Tier: das Murmeltier."] },
+  { q: "Was sind Ökosystemdienstleistungen?", it: "Che cosa sono i servizi ecosistemici?",
+    a: ["Lebenswichtige Leistungen, die natürliche Ökosysteme unentgeltlich erbringen: vielfache Vorteile für die Menschheit.", "Man kann sie monetarisieren; sie haben einen sehr hohen wirtschaftlichen Wert.", "Beispiele: Produktion von Sauerstoff, Wasserkreislauf, Zyklus der Elemente (N, S, P, C), Wirkstoffe für die Pharmaindustrie, Rohstoffe, Lebensmittel, Erholung."] },
+  { q: "Welche Kategorien von Ökosystemdienstleistungen gibt es?", it: "Quali categorie di servizi ecosistemici esistono?",
+    a: ["Unterstützende ÖL: Grundlage für alle anderen – Nährstoffkreislauf, Bodenbildung, Photosynthese, Lebensraum und Artenvielfalt.", "Regulierende ÖL: Klimaregulierung, Wasserreinigung, Sauerstoffproduktion, Erosionsschutz, Verhinderung von Erdrutschen, Bekämpfung invasiver Arten, Bestäubung.", "Bereitstellende ÖL: Nahrung, Rohstoffe, sauberes Trinkwasser, Energie, Medikamente.", "Kulturelle ÖL: Schönheit, Erholung, Bildung, spirituelle und kreative Stimulation, kulturelle Identität, Tourismus.", "Je vielfältiger ein Ökosystem ist, desto besser passt es sich an Veränderungen an und desto weniger anfällig ist es."] },
+  { q: "Warum ist Umwelterziehung wichtig?", it: "Perché è importante l'educazione ambientale?",
+    a: ["Ökosysteme erfüllen Funktionen, die für das Überleben des Menschen unerlässlich sind.", "Es liegt auch am Gewissen des Einzelnen, so zu handeln, dass die Umwelt möglichst wenig geschädigt wird.", "Um dieses Bürgerbewusstsein zu entwickeln, ist Wissen erforderlich – daher die Bedeutung der Umwelterziehung."] },
+  { q: "Erklären Sie den Wasserkreislauf.", it: "Spieghi il ciclo dell'acqua.",
+    a: ["Alle Lebewesen brauchen Wasser; die Erde hat eine begrenzte Menge, die im Wasserkreislauf kontinuierlich recycelt wird.", "Deshalb ist das Wasser aus unseren Wasserhähnen dasselbe wie vor 4 Milliarden Jahren.", "Vier Hauptphasen: Verdunstung (flüssig → gasförmig, Wasserdampf), Kondensation (gasförmig → flüssig),", "Niederschlag (die Wassertröpfchen fallen auf die Erdoberfläche) und Speicherung (im Grundwasser, zum Teil in Gletschern)."] }
+].map(x => Object.assign(x, { L: 7 })));
+
+BIO_ORDER.push(...[
+  { t: "Wasserkreislauf", it: "Il ciclo dell'acqua", L: 7, steps: ["Verdunstung", "Kondensation", "Niederschlag", "Speicherung"] },
+  { t: "Höhenstufen in Norditalien (von unten nach oben)", it: "Fasce altitudinali nel Nord Italia, dal basso", L: 7, steps: ["Ebene: Eichen-Hainbuchen-Wälder", "Hügel: Eichenwälder", "Niedrige Berglagen: Mischwälder", "Mittelgebirge: Nadel- und Rotbuchenwälder", "Mittel-/Hochgebirge: Nadelwälder", "Oberhalb der Baumgrenze: Heiden und Grasland", "Höhere Lagen: Algen, Moose, Flechten"] },
+  { t: "Waldgrenze: von niedrig zu hoch", it: "Quote, dalla più bassa", L: 7, steps: ["Rotbuchenwälder im Apennin ab etwa 800 m", "Waldgrenze im Apennin: 1650–1700 m", "Waldgrenze in den Alpen: 1900–2200 m", "Alpines Grasland bis 2600–3000 m"] }
+]);
