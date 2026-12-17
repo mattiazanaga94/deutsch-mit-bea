@@ -1036,7 +1036,7 @@ function lab(kind) {
       ${mod("lab/lesen", "file", "Lettura", "Testo autentico + domande", "#0071e3")}
       ${mod("lab/hoeren", "headphones", "Ascolto", "Dialoghi a più voci + domande", "#0d9488")}
       ${mod("lab/grammatik", "layers", "Grammatica", "Esercizi mirati su 18 argomenti", "#5e5ce6")}
-      ${mod("scrittura", "edit", "Scrittura", "Tracce Goethe/telc, correzione e storico", "#e8590c")}
+      ${mod("scrittura", "edit", "Scrittura", "Brevi temi B2, tracce d'esame, correzione e storico", "#e8590c")}
       ${mod("lab/wortschatz", "library", "Lessico per tema", "12 parole nuove nel tuo mazzo", "#30b06a")}
       ${mod("lab/fehler", "refresh", "Ripasso errori", "Esercizi sui tuoi errori", "#ff375f")}
       ${mod("dettato/ia", "pen", "Dettato IA", "Testi nuovi da trascrivere", "#b8860b")}

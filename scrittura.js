@@ -30,6 +30,19 @@ const SX_TYPES = {
       ["Problema", ["Zu meiner großen Enttäuschung musste ich feststellen, dass …", "Entgegen Ihrer Beschreibung …", "Außerdem …, was besonders ärgerlich war."]],
       ["Richiesta", ["Ich erwarte deshalb, dass Sie …", "Ich bitte Sie, mir den Betrag bis zum … zurückzuerstatten.", "Ich bestehe auf einem Umtausch / einer Entschädigung."]],
       ["Chiusura", ["Ich hoffe auf eine baldige Lösung.", "Sollte ich bis … nichts von Ihnen hören, werde ich …", "Mit freundlichen Grüßen"]]] },
+  motivation: { t: "Lettera motivazionale", s: "candidarsi a un corso, un lavoro, un progetto", c: "#bf5af2",
+    tip: "Registro formale (<b>Sie</b>). Spiega <b>chi sei</b>, <b>perché proprio questo</b> e <b>cosa porti tu</b>, con esempi concreti. Evita frasi generiche come <i>Ich bin sehr motiviert</i> senza prove.",
+    rm: [["Inizio", ["Sehr geehrte Damen und Herren,", "mit großem Interesse habe ich gelesen, dass …", "hiermit bewerbe ich mich um …"]],
+      ["Chi sei", ["Zurzeit studiere ich … an der Universität …", "Ich habe bereits Erfahrungen in … gesammelt.", "Besonders interessiere ich mich für …"]],
+      ["Perché", ["Ihr Programm reizt mich besonders, weil …", "Ich bin überzeugt, dass ich bei Ihnen … lernen kann.", "Dieses Praktikum wäre für mich eine ideale Gelegenheit, …"]],
+      ["Cosa porti", ["Ich bringe … mit.", "Zu meinen Stärken gehören …", "Ich spreche fließend Italienisch und Deutsch."]],
+      ["Chiusura", ["Über eine Einladung zu einem persönlichen Gespräch würde ich mich sehr freuen.", "Mit freundlichen Grüßen"]]] },
+  rezension: { t: "Recensione", s: "un alloggio, un'app, un film, un ristorante", c: "#0d9488",
+    tip: "Descrivi in breve <b>che cosa</b> recensisci, poi <b>pro e contro</b> con esempi, e chiudi con una <b>raccomandazione chiara</b>. Usa aggettivi precisi invece di <i>gut / schlecht</i>.",
+    rm: [["Inizio", ["Wir haben im August eine Woche in … verbracht.", "Seit einem Monat benutze ich …", "Vor Kurzem habe ich … ausprobiert."]],
+      ["Pro", ["Besonders gut gefallen hat mir …", "Positiv überrascht hat mich …", "… ist sehr gepflegt / übersichtlich / preiswert."]],
+      ["Contro", ["Weniger überzeugt hat mich …", "Ein Nachteil ist, dass …", "Leider ließ … zu wünschen übrig."]],
+      ["Conclusione", ["Insgesamt kann ich … empfehlen, vor allem für …", "Für den Preis ist … absolut in Ordnung.", "Ich würde jederzeit wiederkommen."]]] },
   anfrage: { t: "Richiesta di informazioni", s: "corsi, alloggi, lavoro, servizi", c: "#5e5ce6",
     tip: "Presentati in una frase, spiega <b>perché</b> scrivi e fai domande precise usando le domande indirette (<i>ob, wann, wie viel…</i>): verbo in fondo!",
     rm: [["Inizio", ["mit großem Interesse habe ich Ihre Anzeige in … gelesen.", "ich interessiere mich für …", "ich habe auf Ihrer Website gesehen, dass …"]],
@@ -37,6 +50,77 @@ const SX_TYPES = {
       ["Domande", ["Ich würde gern wissen, ob …", "Könnten Sie mir mitteilen, wann / wie viel / wie lange …?", "Außerdem interessiert mich, …", "Gibt es die Möglichkeit, …?"]],
       ["Chiusura", ["Über eine baldige Antwort würde ich mich sehr freuen.", "Vielen Dank für Ihre Mühe.", "Mit freundlichen Grüßen"]]] }
 };
+
+// Brevi temi B2 (120–160 parole, circa 25 minuti): e-mail, reclami, richieste, lettere brevi.
+// Tipi di testo presi dal Modulo II dell'esame B2 unibz, in versione corta per allenarsi spesso.
+const SX_SHORT = [
+  // ---- E-mail formali
+  { id: "s1", ty: "formell", title: "Prüfung verschieben", sit: "Sie können am Termin Ihrer Deutschprüfung an der unibz nicht teilnehmen, weil Sie an diesem Tag ein wichtiges Vorstellungsgespräch haben. Schreiben Sie an das Sprachenzentrum.",
+    pts: ["Grund Ihres Schreibens", "Warum Sie nicht kommen können", "Bitte um einen neuen Termin", "Frage, welche Unterlagen Sie brauchen"] },
+  { id: "s2", ty: "formell", title: "Abgabefrist verlängern", sit: "Sie schreiben gerade eine Seminararbeit, sind aber zwei Wochen krank gewesen. Schreiben Sie an Ihre Dozentin, Frau Prof. Mair.",
+    pts: ["Erklären Sie die Situation", "Wie weit Sie mit der Arbeit sind", "Bitte um eine Fristverlängerung", "Schlagen Sie ein neues Datum vor"] },
+  { id: "s3", ty: "formell", title: "Krank am ersten Arbeitstag", sit: "Morgen ist Ihr erster Arbeitstag in einem Büro in Bozen, aber Sie haben hohes Fieber. Schreiben Sie an Ihren neuen Chef, Herrn Pichler.",
+    pts: ["Entschuldigen Sie sich", "Erklären Sie die Situation", "Wann Sie voraussichtlich kommen können", "Bieten Sie an, etwas vorzubereiten"] },
+  { id: "s4", ty: "formell", title: "Absage an die Vermieterin", sit: "Sie haben letzte Woche eine Wohnung besichtigt und zugesagt. Jetzt haben Sie aber eine andere, günstigere Wohnung gefunden. Schreiben Sie an die Vermieterin, Frau Gruber.",
+    pts: ["Bedanken Sie sich für die Besichtigung", "Sagen Sie höflich ab", "Begründen Sie Ihre Entscheidung", "Entschuldigen Sie sich für die Umstände"] },
+  { id: "s5", ty: "formell", title: "Kurs nicht besucht", sit: "Sie haben sich für einen Abendkurs „Fotografie“ an der Volkshochschule angemeldet und bezahlt, konnten aber wegen einer Versetzung im Job nur zweimal teilnehmen. Schreiben Sie an die Kursleitung.",
+    pts: ["Erklären Sie Ihre Situation", "Fragen Sie nach einer teilweisen Rückerstattung", "Oder nach einem Platz im nächsten Kurs", "Bedanken Sie sich für das Verständnis"] },
+  { id: "s6", ty: "formell", title: "Teamsitzung verpasst", sit: "Sie haben gestern eine wichtige Teamsitzung verpasst, weil Ihr Zug Verspätung hatte. Schreiben Sie an Ihre Kollegin, Frau Egger, die die Sitzung geleitet hat.",
+    pts: ["Entschuldigen Sie sich und nennen Sie den Grund", "Bitten Sie um das Protokoll", "Fragen Sie nach Ihren neuen Aufgaben", "Schlagen Sie ein kurzes Gespräch vor"] },
+  // ---- Reclami
+  { id: "s7", ty: "beschwerde", title: "Kaputtes Paket", sit: "Sie haben online eine Kaffeemaschine bestellt. Das Paket kam beschädigt an, und die Maschine funktioniert nicht. Schreiben Sie an den Kundenservice.",
+    pts: ["Bestellung und Lieferdatum", "Beschreibung des Schadens", "Was Sie schon versucht haben", "Was Sie jetzt erwarten (mit Frist)"] },
+  { id: "s8", ty: "beschwerde", title: "Lärm in der Nacht", sit: "Seit einigen Wochen feiern Ihre Nachbarn fast jedes Wochenende bis spät in die Nacht. Ein Gespräch hat nichts gebracht. Schreiben Sie an die Hausverwaltung.",
+    pts: ["Beschreiben Sie das Problem", "Folgen für Sie", "Was Sie schon unternommen haben", "Was die Hausverwaltung tun soll"] },
+  { id: "s9", ty: "beschwerde", title: "Zug ausgefallen", sit: "Ihr Zug von Bozen nach München ist ausgefallen. Sie haben deshalb einen Termin verpasst und mussten ein Hotel bezahlen. Schreiben Sie an das Bahnunternehmen.",
+    pts: ["Reisedaten und was passiert ist", "Wie Sie informiert wurden", "Welche Kosten Ihnen entstanden sind", "Ihre Forderung"] },
+  { id: "s10", ty: "beschwerde", title: "Fitnessstudio-Vertrag", sit: "Sie haben Ihren Vertrag im Fitnessstudio fristgerecht gekündigt, aber das Studio bucht weiterhin jeden Monat Geld ab. Schreiben Sie an das Studio.",
+    pts: ["Wann und wie Sie gekündigt haben", "Was seitdem passiert ist", "Ihre Forderung", "Was Sie tun, wenn nichts passiert"] },
+  { id: "s11", ty: "beschwerde", title: "Enttäuschendes Restaurant", sit: "Sie haben in einem Restaurant in Meran einen Geburtstag gefeiert. Das Essen kam spät, war kalt, und die Rechnung war falsch. Schreiben Sie an den Inhaber.",
+    pts: ["Anlass und Datum", "Was nicht in Ordnung war", "Wie das Personal reagiert hat", "Was Sie sich jetzt wünschen"] },
+  { id: "s12", ty: "beschwerde", title: "Falsche Handyrechnung", sit: "Auf Ihrer Handyrechnung stehen 45 Euro für Dienste, die Sie nie bestellt haben. Schreiben Sie an Ihren Mobilfunkanbieter.",
+    pts: ["Kundennummer und Rechnung", "Was falsch ist", "Bitte um Erklärung und Gutschrift", "Bitte, diese Dienste zu sperren"] },
+  { id: "s13", ty: "beschwerde", title: "Sprachkurs nicht wie versprochen", sit: "Sie haben einen Intensivkurs Deutsch gebucht. Laut Anzeige sollten höchstens 10 Personen im Kurs sein, es waren aber 22, und die Lehrkraft wechselte ständig. Schreiben Sie an die Sprachschule.",
+    pts: ["Kurs und Zeitraum", "Unterschiede zur Anzeige", "Folgen für Ihr Lernen", "Ihre Forderung"] },
+  // ---- E-mail personali
+  { id: "s14", ty: "informell", title: "Glückwunsch zur neuen Stelle", sit: "Ihre Freundin Sara hat endlich eine feste Stelle in Innsbruck gefunden. Schreiben Sie ihr eine E-Mail.",
+    pts: ["Gratulieren Sie ihr", "Erzählen Sie von Ihren eigenen Neuigkeiten", "Geben Sie einen Tipp für den Anfang", "Schlagen Sie ein Treffen vor"] },
+  { id: "s15", ty: "informell", title: "Besuch in Bozen", sit: "Ihr Freund Jonas aus Hamburg kommt im Dezember für ein Wochenende nach Bozen. Schreiben Sie ihm eine E-Mail.",
+    pts: ["Freuen Sie sich über den Besuch", "Was Sie zusammen machen können", "Was er mitbringen sollte", "Wo er schlafen kann"] },
+  { id: "s16", ty: "informell", title: "Rat bei der Studienwahl", sit: "Ihre jüngere Cousine Lena weiß nicht, ob sie nach der Matura studieren oder sofort arbeiten soll. Sie bittet Sie um Rat.",
+    pts: ["Zeigen Sie Verständnis", "Vorteile eines Studiums", "Vorteile einer Arbeit", "Ihr persönlicher Rat mit Begründung"] },
+  { id: "s17", ty: "informell", title: "Absage für die Hochzeit", sit: "Ihr Freund Tobias heiratet im Mai und hat Sie eingeladen. Sie können leider nicht kommen. Schreiben Sie ihm eine E-Mail.",
+    pts: ["Bedanken Sie sich und gratulieren Sie", "Erklären Sie, warum Sie nicht kommen können", "Was Sie ihm schenken möchten", "Schlagen Sie vor, später zu feiern"] },
+  { id: "s18", ty: "informell", title: "Ein Erlebnis im Urlaub", sit: "Sie sind gerade aus dem Urlaub zurück, wo Ihnen etwas Unerwartetes passiert ist. Schreiben Sie Ihrer Freundin Anna eine E-Mail.",
+    pts: ["Wo Sie waren", "Was passiert ist", "Wie Sie reagiert haben", "Was Sie daraus gelernt haben"] },
+  // ---- Richieste di informazioni
+  { id: "s19", ty: "anfrage", title: "Zimmer im Studentenheim", sit: "Sie möchten ab Oktober in einem Studentenheim in Brixen wohnen. Schreiben Sie an die Verwaltung.",
+    pts: ["Stellen Sie sich kurz vor", "Fragen Sie nach freien Zimmern und Preisen", "Fragen Sie nach Ausstattung und Regeln", "Fragen Sie nach dem Bewerbungsverfahren"] },
+  { id: "s20", ty: "anfrage", title: "Sprachtandem an der Uni", sit: "Sie haben am Schwarzen Brett gelesen, dass die Universität ein Sprachtandem-Programm anbietet. Schreiben Sie an die Organisatoren.",
+    pts: ["Wie Sie davon erfahren haben", "Ihre Sprachkenntnisse und Ziele", "Fragen zu Ablauf und Zeitaufwand", "Ob das Programm kostenlos ist"] },
+  { id: "s21", ty: "anfrage", title: "Fahrradverleih für eine Gruppe", sit: "Sie organisieren für Ihre Firma einen Ausflug mit 15 Personen ins Vinschgau und möchten Fahrräder leihen. Schreiben Sie an einen Fahrradverleih.",
+    pts: ["Anlass, Datum und Gruppengröße", "Welche Räder Sie brauchen (auch E-Bikes)", "Preise und Gruppenrabatt", "Abholung und Rückgabe"] },
+  { id: "s22", ty: "anfrage", title: "Teilzeitjob in der Bibliothek", sit: "Die Universitätsbibliothek sucht Studierende für einen Nebenjob (10 Stunden pro Woche). Schreiben Sie an die Bibliothek.",
+    pts: ["Ihr Interesse an der Stelle", "Ihre Erfahrungen und Sprachkenntnisse", "Fragen zu Arbeitszeiten und Bezahlung", "Wann Sie anfangen könnten"] },
+  // ---- Lettere motivazionali brevi
+  { id: "s23", ty: "motivation", title: "Erasmus in Wien", sit: "Sie bewerben sich für ein Erasmus-Semester an der Universität Wien. Schreiben Sie ein kurzes Motivationsschreiben.",
+    pts: ["Ihr Studium und Ihre Interessen", "Warum Wien", "Was Sie dort lernen möchten", "Was Sie selbst mitbringen"] },
+  { id: "s24", ty: "motivation", title: "Freiwillig beim Filmfestival", sit: "Das Filmfestival Bozen sucht freiwillige Helferinnen und Helfer. Schreiben Sie eine kurze Bewerbung.",
+    pts: ["Warum Sie mitmachen möchten", "Ihre Erfahrungen", "Ihre Sprachkenntnisse", "Wann Sie Zeit haben"] },
+  { id: "s25", ty: "motivation", title: "Praktikum im Museum", sit: "Das Naturmuseum Südtirol bietet ein dreimonatiges Praktikum an. Schreiben Sie ein kurzes Bewerbungsschreiben.",
+    pts: ["Wer Sie sind", "Warum Sie sich für das Museum interessieren", "Welche Aufgaben Sie übernehmen möchten", "Was Sie vom Praktikum erwarten"] },
+  // ---- Recensioni e opinioni brevi
+  { id: "s26", ty: "rezension", title: "Bewertung einer Ferienwohnung", sit: "Sie haben eine Woche in einer Ferienwohnung in den Dolomiten verbracht. Schreiben Sie eine Bewertung für ein Buchungsportal.",
+    pts: ["Lage und Ausstattung", "Was Ihnen gefallen hat", "Was man verbessern könnte", "Ihre Empfehlung"] },
+  { id: "s27", ty: "rezension", title: "Eine neue App", sit: "Sie benutzen seit einem Monat eine App zum Sprachenlernen. Schreiben Sie eine Rezension für einen App-Store.",
+    pts: ["Was die App bietet", "Ihre Erfahrungen", "Stärken und Schwächen", "Für wen Sie die App empfehlen"] },
+  { id: "s28", ty: "forum", title: "Kostenloser Nahverkehr", sit: "In einem Online-Forum der Lokalzeitung wird diskutiert, ob Bus und Bahn in Südtirol für alle kostenlos sein sollten. Schreiben Sie einen kurzen Beitrag.",
+    pts: ["Ihre Meinung", "Ein Argument dafür", "Ein Argument dagegen", "Ihr Fazit"] },
+  { id: "s29", ty: "forum", title: "Handyverbot an Schulen", sit: "Auf einem Elternblog wird diskutiert, ob Smartphones an Schulen komplett verboten werden sollen. Schreiben Sie einen kurzen Kommentar.",
+    pts: ["Ihre Meinung", "Eine eigene Erfahrung", "Ein Gegenargument", "Ein Kompromissvorschlag"] },
+  { id: "s30", ty: "forum", title: "Homeoffice an der Uni", sit: "Die Studierendenzeitung fragt: „Sollten alle Vorlesungen auch online angeboten werden?“ Schreiben Sie einen kurzen Leserbeitrag.",
+    pts: ["Ihre Meinung", "Vorteile für Studierende", "Nachteile", "Ihr Vorschlag"] }
+].map(t => ({ ...t, lv: "B2", ex: "Breve tema B2", exam: "Deutschprüfung B2 der Freien Universität Bozen (unibz), Modul II (kurze Übungsaufgabe)", words: 160, wmin: 120, min: 25 }));
 
 // Tracce d'esame (Goethe e telc). words = parole richieste, min = minuti consigliati.
 const SX_TASKS = [
@@ -151,7 +235,7 @@ const SX_TASKS = [
   { id: "b2t4", lv: "B2", ty: "anfrage", ex: "telc B2 · Schreiben", words: 150, min: 30, title: "Anfrage an ein Hotel für eine Firmenfeier",
     sit: "Ihre Firma plant eine Feier zum 20-jährigen Jubiläum mit 60 Gästen. Sie sollen ein passendes Hotel finden. Schreiben Sie an das Hotel „Seeblick“.",
     pts: ["Anlass und Datum", "Räume und Technik", "Essen und Getränke (auch vegetarisch)", "Preise und Übernachtungsmöglichkeiten"] }
-];
+].concat(SX_SHORT);
 
 // Categorie di errore
 const SX_CAT = { Grammatik: ["Grammatica", "#ff375f"], Wortschatz: ["Lessico", "#5e5ce6"], Rechtschreibung: ["Ortografia", "#e8590c"], Zeichensetzung: ["Punteggiatura", "#0d9488"], Stil: ["Stile / registro", "#0071e3"] };
@@ -165,6 +249,7 @@ const sxTypeOf = t => SX_TYPES[t] || { t: "Testo libero", s: "", c: "#86868b", t
 const sxDraftKey = k => "sx-draft-" + k;
 const sxGet = k => { try { return localStorage.getItem(sxDraftKey(k)) || ""; } catch { return ""; } };
 const sxSet = (k, v) => { try { v ? localStorage.setItem(sxDraftKey(k), v) : localStorage.removeItem(sxDraftKey(k)); } catch {} };
+const sxRange = t => t.wmin ? `${t.wmin}–${t.words}` : `circa ${t.words}`;
 const sxScoreColor = p => p >= 80 ? "var(--ok)" : p >= 60 ? "#e8590c" : "var(--bad)";
 
 function sxRedemittel(ty, open) {
@@ -181,19 +266,23 @@ function sxHub(a, b) {
   if (a === "libero") return sxFree();
   if (a === "storico") return b ? sxShow(b) : sxHistory();
   const L = S.level, list = sxList(), last = list.slice(0, 5), avg = last.length ? Math.round(last.reduce((s, e) => s + e.r.prozent, 0) / last.length) : 0;
-  const tasks = SX_TASKS.filter(t => t.lv === L), groups = [...new Set(tasks.map(t => t.ex))];
+  const tasks = SX_TASKS.filter(t => t.lv === L && !t.wmin), groups = [...new Set(tasks.map(t => t.ex))];
   const doneIds = new Set(list.map(e => e.task.id));
   view("Scrittura", `
     <div class="card"><div class="row"><span class="chip lg" style="--c:#e8590c">${ic("edit")}</span><div style="flex:1"><h2 style="margin:0">Scrivi, ricevi la correzione, riscrivi</h2>
-      <small class="muted">Tracce d'esame Goethe e telc ${L}. Gemini evidenzia ogni errore nel tuo testo, lo spiega in italiano, ti dà la versione corretta e un punteggio per criterio. Tutti i testi restano nello storico.</small></div></div>
+      <small class="muted">Brevi temi B2 (mail, reclami, richieste…) e tracce d'esame. Gemini evidenzia ogni errore nel tuo testo, lo spiega in italiano, ti dà la versione corretta e un punteggio per criterio. Tutti i testi restano nello storico.</small></div></div>
       ${list.length ? `<div class="kpis sx-kpis"><div class="kpi"><b>${list.length}</b><small>testi corretti</small></div><div class="kpi"><b>${avg}%</b><small>media ultimi ${last.length}</small></div><div class="kpi"><b>${Math.max(...list.map(e => e.r.prozent))}%</b><small>miglior voto</small></div></div>` : ""}</div>
-    <div class="row" style="margin:4px 0 16px">${seg("lvl", ["B1", "B2"], L)}<span class="spacer"></span><span class="tag">${tasks.length} tracce ${L}</span></div>
+    <div class="row" style="margin:4px 0 16px">${seg("lvl", ["B1", "B2"], L)}<span class="spacer"></span><span class="tag">${SX_SHORT.length} brevi temi B2 · ${tasks.length} tracce ${L}</span></div>
     <div class="mods">
       ${mod("scrittura/ia", "sparkles", "Traccia nuova con l'IA", "Scegli il tipo di testo, Gemini inventa la consegna", "#d6336c")}
       ${mod("scrittura/libero", "pen", "Correggi un mio testo", "Una mail vera, un tema libero, qualsiasi testo", "#0071e3")}
       ${mod("scrittura/storico", "clock", "Storico e progressi", list.length ? `${list.length} testi · errori più frequenti` : "I testi corretti finiscono qui", "#30b06a")}
     </div>
-    <div class="sec"><h3>Tracce d'esame ${L}</h3></div>
+    <div class="sec"><h3>Brevi temi B2 · verso l'esame unibz</h3></div>
+    <div class="card flat"><p class="muted" style="margin:0">Testi brevi da 120–160 parole (circa 25 minuti): mail formali e personali, reclami, richieste, lettere motivazionali, recensioni, opinioni. Sono l'allenamento quotidiano per il Modulo II dell'esame B2 unibz, dove poi scriverai un testo di circa 280 parole in 60 minuti (<a href="#unibz">tracce complete nella sezione Esame B2 unibz</a>). Gemini corregge con i criteri unibz.</p></div>
+    ${[...new Set(SX_SHORT.map(t => t.ty))].map(ty => { const ts = SX_SHORT.filter(t => t.ty === ty), T = sxTypeOf(ty), nd = ts.filter(t => doneIds.has(t.id)).length; return `<details class="card acc"><summary><div><h3 style="margin:0"><span style="color:${T.c}">${esc(T.t)}</span></h3><small class="muted">${esc(T.s)} · ${ts.length} temi${nd ? ` · ${nd} fatti` : ""}</small></div>${ic("right")}</summary>
+      <div style="margin-top:10px">${ts.map(t => `<a class="task" href="#scrittura/t/${t.id}" style="text-decoration:none;color:inherit"><span class="ck" style="${doneIds.has(t.id) ? "background:var(--ok);border-color:var(--ok);color:#fff" : ""}">${doneIds.has(t.id) ? ic("check") : ""}</span><span class="t"><b>${esc(t.title)}</b><small>${sxRange(t)} parole · ${t.min} min${sxGet(t.id) ? " · bozza salvata" : ""}</small></span>${ic("right")}</a>`).join("")}</div></details>`; }).join("")}
+    <div class="sec"><h3>Tracce d'esame Goethe e telc ${L}</h3></div>
     ${groups.map(g => { const ts = tasks.filter(t => t.ex === g), T = sxTypeOf(ts[0].ty); return `<div class="card"><div class="row"><span class="badge">${esc(g)}</span><span class="spacer"></span><small class="muted">${ts[0].words} parole · ${ts[0].min} min</small></div>
       <p class="muted" style="margin:8px 0 4px">${esc(T.t)}: ${esc(T.s)}</p>
       ${ts.map(t => `<a class="task" href="#scrittura/t/${t.id}" style="text-decoration:none;color:inherit"><span class="ck" style="${doneIds.has(t.id) ? "background:var(--ok);border-color:var(--ok);color:#fff" : ""}">${doneIds.has(t.id) ? ic("check") : ""}</span><span class="t"><b>${esc(t.title)}</b><small>${esc(sxTypeOf(t.ty).t)}${sxGet(t.id) ? " · bozza salvata" : ""}</small></span>${ic("right")}</a>`).join("")}</div>`; }).join("")}
@@ -228,7 +317,7 @@ function sxAiPick() {
   let lv = L; bindSeg("lvl", v => { lv = v; $("lvl").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); });
   $("gen").onclick = async function gen() {
     const ty = $("ty")?.value || "forum", topic = $("topic")?.value.trim() || pick(TOPICS), T = SX_TYPES[ty];
-    const words = { B1: { informell: 80, forum: 80, formell: 60, beschwerde: 100, anfrage: 100 }, B2: { informell: 120, forum: 150, formell: 100, beschwerde: 150, anfrage: 150 } }[lv][ty];
+    const words = { B1: { informell: 80, forum: 80, formell: 60, beschwerde: 100, anfrage: 100 }, B2: { informell: 120, forum: 150, formell: 100, beschwerde: 150, anfrage: 150 } }[lv][ty] || (lv === "B1" ? 100 : 150);
     loading("Traccia con l'IA", T.t + " · " + topic);
     try {
       const d = await gemini(`Erstelle eine realistische Schreibaufgabe im Stil der Prüfungen Goethe-Zertifikat / telc ${lv}. Textsorte: ${T.t} (${ty}). Thema: ${topic}. Länge: ca. ${words} Wörter.
@@ -258,10 +347,10 @@ function sxEditor(task, pre) {
       <h2 style="margin:10px 0 6px">${esc(task.title)}</h2><p class="theory" style="margin:0">${esc(task.sit)}</p>
       ${task.q ? `<div class="textbox"><span class="lbl">Testo di partenza</span>${esc(task.q)}</div>` : ""}
       ${task.pts.length ? `<ul class="theory sx-pts">${task.pts.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
-      <small class="muted">Circa ${task.words} parole${pre ? ` · tentativo ${pre.att}` : ""}</small></div>`;
+      <small class="muted">${task.wmin ? sxRange(task) : "Circa " + task.words} parole${pre ? ` · tentativo ${pre.att}` : ""}</small></div>`;
   view(pre ? "Riscrivi" : task.free ? "Testo libero" : "Scrittura", `${taskHtml}
     ${pre ? `<div class="card flat"><p class="muted" style="margin:0">Ecco il tuo testo di prima. Correggi gli errori <b>da sola</b> guardando le spiegazioni (sono qui sotto), poi invialo di nuovo: vedrai se il punteggio sale.</p></div>` : ""}
-    <div class="card"><textarea class="answer sx-ta" id="sxtxt" rows="14" placeholder="${task.free ? "Incolla o scrivi qui il tuo testo…" : `Scrivi qui il tuo testo (circa ${task.words} parole)…`}" spellcheck="false" autocapitalize="sentences"></textarea>
+    <div class="card"><textarea class="answer sx-ta" id="sxtxt" rows="14" placeholder="${task.free ? "Incolla o scrivi qui il tuo testo…" : `Scrivi qui il tuo testo (${sxRange(task)} parole)…`}" spellcheck="false" autocapitalize="sentences"></textarea>
       <div class="row" style="margin-top:10px"><span class="tag" id="wc">0 parole</span><span class="tag" id="saved"></span><span class="spacer"></span><button class="btn" id="sxgo">${ic("sparkles")} Correggi</button></div></div>
     ${pre ? sxErrList(pre.entry) : ""}
     ${task.ty ? sxRedemittel(task.ty, !pre && !task.free) : ""}`, { back: true, crumb: "Scrittura", nav: "scrittura" });
@@ -270,9 +359,9 @@ function sxEditor(task, pre) {
   let lv = task.lv;
   if (task.free) bindSeg("lvl", v => { lv = v; $("lvl").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); });
   const wc = () => {
-    const n = sxWords(ta.value), w = task.words;
-    $("wc").textContent = `${n} parole` + (w ? ` / ${w}` : "");
-    $("wc").style.color = !w || !n ? "" : n < w * .9 ? "#e8590c" : n > w * 1.3 ? "#e8590c" : "var(--ok)";
+    const n = sxWords(ta.value), w = task.words, lo = task.wmin || w * .9, hi = task.wmin ? w * 1.1 : w * 1.3;
+    $("wc").textContent = `${n} parole` + (w ? ` / ${task.wmin ? sxRange(task) : w}` : "");
+    $("wc").style.color = !w || !n ? "" : n < lo || n > hi ? "#e8590c" : "var(--ok)";
     sxSet(dk, ta.value); $("saved").textContent = ta.value ? "bozza salvata" : "";
   };
   ta.oninput = wc; wc();
@@ -306,7 +395,7 @@ function sxEditor(task, pre) {
 async function sxCorrect(t, text) {
   const exam = t.exam || (/telc/i.test(t.ex) ? "telc" : "Goethe-Zertifikat"), up = t.lv === "B1" ? "B2" : "C1";
   const aufgabe = t.free ? (t.sit ? `Freier Text. Ziel laut Bea: ${t.sit}` : "Freier Text ohne Aufgabe: bewerte bei Erfüllung, ob der Text sein kommunikatives Ziel erreicht.")
-    : `Prüfung: ${t.ex}. Textsorte: ${sxTypeOf(t.ty).t}. Titel: ${t.title}\nSituation: ${t.sit}\n${t.q ? "Ausgangstext: " + t.q + "\n" : ""}Inhaltspunkte:\n${t.pts.map(p => "- " + p).join("\n")}\nGewünschte Länge: ca. ${t.words} Wörter (Bea hat ${sxWords(text)} geschrieben).`;
+    : `Prüfung: ${t.ex}. Textsorte: ${sxTypeOf(t.ty).t}. Titel: ${t.title}\nSituation: ${t.sit}\n${t.q ? "Ausgangstext: " + t.q + "\n" : ""}Inhaltspunkte:\n${t.pts.map(p => "- " + p).join("\n")}\nGewünschte Länge: ${t.wmin ? t.wmin + "–" + t.words : "ca. " + t.words} Wörter (Bea hat ${sxWords(text)} geschrieben).`;
   const r = await gemini(`Niveau: ${t.lv}. ${aufgabe}
 ${t.ty ? "Register: " + (t.ty === "informell" ? "informell (du)" : "formell (Sie)") + "." : ""}
 
