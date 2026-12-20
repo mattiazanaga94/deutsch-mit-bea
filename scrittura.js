@@ -347,7 +347,44 @@ function sxMark(text, errs) {
   ranges.sort((a, b) => a.s - b.s);
   let out = "", p = 0;
   ranges.forEach(r => { const f = errs[r.i]; out += esc(text.slice(p, r.s)) + `<mark class="sxm" data-i="${r.i}" style="--c:${SX_CAT[f.typ][1]}">${esc(text.slice(r.s, r.e))}<sup>${r.i + 1}</sup></mark>`; p = r.e; });
-  return { html: out + esc(text.slice(p)), found: new Set(ranges.map(r => r.i)) };
+  return { html: out + esc(text.slice(p)), found: new Set(ranges.map(r => r.i)), ranges };
+}
+// ---------- CORREZIONE FRASE PER FRASE: «hai scritto» / «corretto» + spiegazione di ogni errore
+function sxBySentence(text, errs) {
+  const { ranges } = sxMark(text, errs), spans = [];
+  let st = 0; const re = /[.!?…]+["»“”')]*\s+|\n+/g; let mt;
+  while ((mt = re.exec(text))) { if (mt.index + mt[0].length > st) { spans.push([st, mt.index + mt[0].length]); st = mt.index + mt[0].length; } }
+  if (st < text.length) spans.push([st, text.length]);
+  for (let k = 0; k < spans.length - 1; k++) if (ranges.some(r => r.s < spans[k][1] && r.e > spans[k][1])) { spans[k][1] = spans[k + 1][1]; spans.splice(k + 1, 1); k--; }
+  const num = i => `<sup>${i + 1}</sup>`;
+  const rows = spans.map(([a, b]) => {
+    const rs = ranges.filter(r => r.s >= a && r.s < b);
+    if (!rs.length) return null;
+    let you = "", fix = "", p = a;
+    rs.forEach(r => { const f = errs[r.i], c = SX_CAT[f.typ][1], gap = esc(text.slice(p, r.s));
+      you += gap + `<span class="sx-bad" style="--c:${c}">${esc(text.slice(r.s, r.e))}${num(r.i)}</span>`;
+      fix += gap + `<span class="sx-good">${esc(f.korrektur)}${num(r.i)}</span>`; p = r.e; });
+    you += esc(text.slice(p, b).trimEnd()); fix += esc(text.slice(p, b).trimEnd());
+    return { you, fix, ids: rs.map(r => r.i) };
+  }).filter(Boolean);
+  const all = new Set(ranges.map(r => r.i)), lost = errs.map((_, i) => i).filter(i => !all.has(i));
+  const expl = i => { const f = errs[i], c = SX_CAT[f.typ]; return `<div class="sx-why" style="--c:${c[1]}"><span class="n">${i + 1}</span><div><span class="sx-cat">${c[0]}${f.regel ? " · " + esc(f.regel) : ""}</span><div><s>${esc(f.original)}</s> → <b>${esc(f.korrektur)}</b></div><small>${esc(f.erklaerung)}</small></div></div>`; };
+  return { rows, lost, clean: spans.length - rows.length, html: rows.map((x, k) => `<div class="sx-sent"><div class="sx-sn">Frase ${k + 1}</div>
+      <div class="sx-line"><span class="lbl bad">Hai scritto</span><p>${x.you}</p></div>
+      <div class="sx-line"><span class="lbl ok">Corretto</span><p>${x.fix}</p></div>
+      <div class="sx-whys">${x.ids.map(expl).join("")}</div></div>`).join("")
+    + (lost.length ? `<div class="sx-sent"><div class="sx-sn">Altri errori (non localizzati nel testo)</div><div class="sx-whys">${lost.map(expl).join("")}</div></div>` : "") };
+}
+function sxSentCard(e) {
+  const errs = arr(e.r.fehler);
+  if (!errs.length) return `<div class="card"><h3>Correzione</h3><p class="muted" style="margin:0">Nessun errore trovato. Ausgezeichnet!</p></div>`;
+  const b = sxBySentence(e.text, errs);
+  const counts = Object.keys(SX_CAT).map(k => [k, errs.filter(f => f.typ === k).length]).filter(x => x[1]);
+  const rules = {}; errs.forEach(f => { const k = String(f.regel || "").trim(); if (k) rules[k] = (rules[k] || 0) + 1; });
+  return `<div class="card"><div class="row" style="flex-wrap:wrap"><h3 style="margin:0">Correzione frase per frase</h3><span class="spacer"></span>${counts.map(([k, n]) => `<span class="sx-leg" style="--c:${SX_CAT[k][1]}">${SX_CAT[k][0]} ${n}</span>`).join("")}</div>
+    <p class="muted" style="margin:6px 0 0">${errs.length} ${errs.length === 1 ? "errore" : "errori"} in ${b.rows.length} ${b.rows.length === 1 ? "frase" : "frasi"}${b.clean > 0 ? ` · ${b.clean} ${b.clean === 1 ? "frase è già corretta" : "frasi sono già corrette"}` : ""}. Per ogni frase: quello che hai scritto, la versione giusta e il perché di ogni errore.</p>
+    ${Object.keys(rules).length ? `<div class="sx-rules" style="margin-top:10px"><small class="muted" style="width:100%">Regole da ripassare:</small>${Object.entries(rules).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="sx-rule">${esc(k)}${n > 1 ? " · " + n : ""}</span>`).join("")}</div>` : ""}
+    <div class="sx-sents">${b.html}</div></div>`;
 }
 // Confronto parola per parola tra il testo originale e quello corretto
 function sxDiff(a, b) {
@@ -375,7 +412,7 @@ function sxErrList(e) {
 }
 
 // ---------- RISULTATO (dallo storico)
-function sxShow(id) {
+function sxShow(id, opt = {}) {
   const list = sxList(), e = list.find(x => x.id === id);
   if (!e) return sxHistory();
   const r = e.r, t = e.task, T = sxTypeOf(t.ty);
@@ -383,34 +420,38 @@ function sxShow(id) {
   const m = sxMark(e.text, arr(r.fehler));
   const delta = prev ? r.prozent - prev.r.prozent : null;
   const task = SX_TASKS.find(x => x.id === t.id) || (t.id === "ia" || t.id === "libero" ? null : t);
+  const uz = /unibz/i.test(t.ex || "") && typeof UZ_WRITE !== "undefined" && UZ_WRITE.some(x => x.id === t.id);
   view("Correzione", `
     <div class="card result sx-res"><div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap"><span class="badge">${esc(t.ex)}</span>${t.ty ? `<span class="tag" style="color:${T.c}">${esc(T.t)}</span>` : ""}<span class="tag">${sxDate(e.d)}${e.att > 1 ? ` · tentativo ${e.att}` : ""}</span></div>
       <h2 style="margin:10px 0 4px">${esc(t.title || "Testo libero")}</h2>
       <div class="big-num" style="color:${sxScoreColor(r.prozent)}">${r.prozent}%</div>
       <p class="muted" style="margin:0">${r.prozent >= 60 ? "Sufficiente per l'esame" : "Sotto la soglia del 60%"}${r.niveau ? ` · livello stimato del testo: <b>${esc(r.niveau)}</b>` : ""} · ${sxWords(e.text)} parole${t.words ? ` su ${t.words}` : ""}</p>
       ${delta !== null ? `<p style="margin:8px 0 0;font-weight:700;color:${delta >= 0 ? "var(--ok)" : "var(--bad)"}">${delta >= 0 ? "+" : ""}${delta} punti rispetto al tentativo ${prev.att}</p>` : ""}</div>
+    ${sxSentCard(e)}
     <div class="cols">
-      <div class="card c6"><h3>Criteri ${/telc/i.test(t.ex) ? "telc" : "Goethe"}</h3>${Object.entries(r.punkte).map(([k, v]) => `<div style="margin:12px 0"><div class="row"><span>${esc(SX_CRIT[k] || k)}</span><span class="spacer"></span><b>${v}/5</b></div><div class="progress thin" style="margin-top:6px"><i style="width:${v / 5 * 100}%"></i></div>${(r.kommentar || {})[k] ? `<small class="muted" style="display:block;margin-top:6px">${esc(r.kommentar[k])}</small>` : ""}</div>`).join("")}</div>
+      <div class="card c6"><h3>Criteri ${/unibz/i.test(t.ex) ? "unibz" : /telc/i.test(t.ex) ? "telc" : "Goethe"}</h3>${Object.entries(r.punkte).map(([k, v]) => `<div style="margin:12px 0"><div class="row"><span>${esc(SX_CRIT[k] || k)}</span><span class="spacer"></span><b>${v}/5</b></div><div class="progress thin" style="margin-top:6px"><i style="width:${v / 5 * 100}%"></i></div>${(r.kommentar || {})[k] ? `<small class="muted" style="display:block;margin-top:6px">${esc(r.kommentar[k])}</small>` : ""}</div>`).join("")}</div>
       <div class="card c6"><h3>Cosa va bene</h3><p class="theory">${esc(r.lob)}</p>
         ${r.fehlende_punkte.length ? `<h3 style="margin-top:14px;color:var(--bad)">Punti mancanti o troppo brevi</h3><ul class="theory">${r.fehlende_punkte.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
         <h3 style="margin-top:14px">Consigli per il prossimo testo</h3><ul class="theory">${arr(r.tipps).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
-    <div class="card"><div class="row"><h3 style="margin:0">Il tuo testo</h3><span class="spacer"></span><small class="muted">Tocca una parte evidenziata</small></div>
+    <div class="card"><div class="row"><h3 style="margin:0">Il tuo testo intero</h3><span class="spacer"></span><small class="muted">Tocca una parte evidenziata</small></div>
       <div class="sx-text" id="sxt">${m.html}</div><div id="sxd" class="sx-detail" hidden></div>
       ${arr(r.fehler).length > m.found.size ? `<small class="muted">${arr(r.fehler).length - m.found.size === 1 ? "1 errore non si può evidenziare" : arr(r.fehler).length - m.found.size + " errori non si possono evidenziare"} nel testo: li trovi nell'elenco.</small>` : ""}</div>
-    ${sxErrList(e)}
     <div class="card"><div class="row"><h3 style="margin:0">Versione corretta</h3><span class="spacer"></span><span class="sx-leg" style="--c:var(--ok)">aggiunto</span><span class="sx-leg" style="--c:var(--bad)">tolto</span>${sayBtn(r.korrigiert)}</div>
       <div class="sx-text sx-diff">${sxDiff(e.text, String(r.korrigiert || ""))}</div></div>
     <div class="card"><div class="row"><h3 style="margin:0">Versione modello (${t.lv === "B1" ? "B2" : "C1"})</h3><span class="spacer"></span>${sayBtn(r.verbessert)}</div>
       <p class="muted" style="margin:6px 0 0">Le tue idee scritte da un madrelingua: rubale espressioni e connettori.</p><div class="sx-text">${esc(r.verbessert)}</div></div>
     ${arr(r.redemittel).length ? `<div class="card"><h3>Espressioni che avresti potuto usare</h3>${arr(r.redemittel).map(x => `<div class="vocab"><b>${esc(x)}</b>${sayBtn(String(x).replace(/\s*\(.*\)\s*$/, ""))}</div>`).join("")}</div>` : ""}
     ${t.sit || arr(t.pts).length ? `<details class="card acc"><summary><h3 style="margin:0">La consegna</h3>${ic("right")}</summary><p class="theory" style="margin-top:10px">${esc(t.sit)}</p>${t.q ? `<div class="textbox">${esc(t.q)}</div>` : ""}<ul class="theory">${arr(t.pts).map(p => `<li>${esc(p)}</li>`).join("")}</ul></details>` : ""}
-    <div class="row" style="flex-wrap:wrap"><button class="btn lg" id="again">${ic("refresh")} Riscrivi il testo</button>${task ? `<button class="btn ghost" data-go="scrittura/t/${task.id}">Nuovo testo, stessa traccia</button>` : ""}<button class="btn ghost" data-go="scrittura">Altre tracce</button><span class="spacer"></span><button class="btn ghost" id="copy">Copia la versione corretta</button><button class="btn ghost" id="del" style="color:var(--bad)">Elimina</button></div>`, { back: true, crumb: "Scrittura", nav: "scrittura" });
-  $app.querySelectorAll(".sxm").forEach(mk => mk.onclick = () => {
+    ${opt.cont ? `<button class="btn lg" id="cont">Continua la simulazione ${ic("right")}</button>`
+      : `<div class="row" style="flex-wrap:wrap"><button class="btn lg" id="again">${ic("refresh")} Riscrivi il testo</button>${uz ? `<button class="btn ghost" data-go="unibz/scrittura/${t.id}">Nuovo testo, stessa traccia</button><button class="btn ghost" data-go="unibz/scrittura">Altre tracce unibz</button>` : `${task ? `<button class="btn ghost" data-go="scrittura/t/${task.id}">Nuovo testo, stessa traccia</button>` : ""}<button class="btn ghost" data-go="scrittura">Altre tracce</button>`}<span class="spacer"></span><button class="btn ghost" id="copy">Copia la versione corretta</button><button class="btn ghost" id="del" style="color:var(--bad)">Elimina</button></div>`}`, uz ? { back: true, crumb: "Esame B2 unibz", nav: "unibz" } : { back: true, crumb: "Scrittura", nav: "scrittura" });
+  if (opt.cont) { $("cont").onclick = opt.cont; return bindMarks(); }
+  bindMarks();
+  function bindMarks() { $app.querySelectorAll(".sxm").forEach(mk => mk.onclick = () => {
     const f = r.fehler[+mk.dataset.i], d = $("sxd");
     $app.querySelectorAll(".sxm.on").forEach(x => x.classList.remove("on")); mk.classList.add("on");
     d.hidden = false; d.style.setProperty("--c", SX_CAT[f.typ][1]);
     d.innerHTML = `<span class="tag" style="color:${SX_CAT[f.typ][1]}">${+mk.dataset.i + 1} · ${SX_CAT[f.typ][0].toUpperCase()}${f.regel ? " · " + esc(f.regel) : ""}</span><div style="margin-top:4px"><s>${esc(f.original)}</s> → <b>${esc(f.korrektur)}</b></div><small>${esc(f.erklaerung)}</small>`;
-  });
+  }); }
   $("again").onclick = () => sxEditor({ ...t, id: t.id || "libero", free: false, words: t.words || 0, min: 0, pts: arr(t.pts) }, { text: e.text, root: e.root, att: Math.max(...list.filter(x => x.root === e.root).map(x => x.att)) + 1, entry: e });
   $("copy").onclick = () => navigator.clipboard?.writeText(r.korrigiert || "").then(() => toast("Copiato."), () => toast("Copia non riuscita."));
   $("del").onclick = () => { const b = $("del"); if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocca di nuovo per eliminare"; return; } S.schreib = list.filter(x => x.id !== id); save(); toast("Testo eliminato."); go("scrittura/storico"); };

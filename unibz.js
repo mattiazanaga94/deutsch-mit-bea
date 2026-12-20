@@ -222,6 +222,7 @@ function uzHub(a, b) {
       ${uzLi("unibz/scrittura", "Scrittura", "Una traccia del Modulo II", `${UZ_WRITE.length} tracce B2 · 280 parole · correzione IA`)}
       ${uzLi("unibz/monologo", "Orale", "Un monologo del Modulo III", `${UZ_TALK.length} temi · 3 min preparazione + 2,5 min`)}
     </div>
+    ${uzTexts().length ? `<div class="sec"><h3>I tuoi testi del Modulo II · correzione</h3></div>${uzTextsCard(5)}${uzTexts().length > 5 ? `<button class="btn ghost sm" data-go="unibz/scrittura">Tutti i testi (${uzTexts().length})</button>` : ""}` : ""}
     ${list.length ? `<div class="sec"><h3>Storico</h3></div><div class="card"><table class="tbl"><tr><th>Data</th><th>Risultati</th><th>Esito</th></tr>${list.slice(0, 12).map(x => `<tr><td>${x.d}</td><td>${Object.entries(x.mods).map(([k, v]) => `${esc(k)} ${v}%`).join(" · ")}</td><td>${Object.values(x.mods).every(v => v >= 60) ? `<span class="badge ok">≥ 60%</span>` : `<span class="badge">Non ancora</span>`}</td></tr>`).join("")}</table></div>` : ""}`, { nav: "unibz" });
   $("timed").onchange = e => { S.timed = e.target.checked; save(); };
 }
@@ -409,9 +410,19 @@ function uzWordFormation() {
 }
 
 // ============================================================ MODULO II · produzione scritta
+const uzTexts = () => sxList().filter(e => /unibz/.test(e.task.ex || ""));
+// Testi del Modulo II già corretti: si riaprono con la correzione completa frase per frase
+function uzTextsCard(max) {
+  const list = uzTexts();
+  if (!list.length) return "";
+  return `<div class="card">${list.slice(0, max).map(e => `<a class="task" href="#scrittura/storico/${e.id}" style="text-decoration:none;color:inherit"><span class="sx-score" style="--c:${sxScoreColor(e.r.prozent)}">${e.r.prozent}</span><span class="t"><b>${esc(e.task.title || "")}</b><small>${sxDate(e.d)} · ${sxWords(e.text)} parole · ${arr(e.r.fehler).length} errori · vedi la correzione</small></span>${ic("right")}</a>`).join("")}</div>`;
+}
 function uzWriteList() {
-  const done = new Set(sxList().filter(e => /unibz/.test(e.task.ex || "")).map(e => e.task.id));
-  view("Tracce Modulo II", `<p class="muted">Circa 280 parole, 60 minuti. All'esame scegli una traccia fra due.</p>
+  const done = new Set(uzTexts().map(e => e.task.id));
+  const drafts = UZ_WRITE.filter(t => sxGet("uz-" + t.id).trim());
+  view("Tracce Modulo II", `${uzTexts().length ? `<div class="sec"><h3>I tuoi testi corretti</h3></div>${uzTextsCard(60)}` : ""}
+    ${drafts.length ? `<div class="sec"><h3>Testi scritti ma non ancora corretti</h3></div><div class="card">${drafts.map(t => uzLi("unibz/scrittura/" + t.id, "Bozza", t.title, `${uzWords(sxGet("uz-" + t.id))} parole · apri e premi «Consegna e correggi»`)).join("")}</div>` : ""}
+    <div class="sec"><h3>Tracce</h3></div><p class="muted">Circa 280 parole, 60 minuti. All'esame scegli una traccia fra due.</p>
     <div class="card">${UZ_WRITE.map(t => uzLi("unibz/scrittura/" + t.id, t.ty, t.title + (done.has(t.id) ? " ✓" : ""), t.reg)).join("")}</div>`, uzCrumb);
 }
 function uzModule2(onDone) {
@@ -455,10 +466,7 @@ function uzWriteTask(t, onDone, end) {
       arr(r.fehler).slice(0, 6).forEach(f => S.errors.unshift({ d: today(), you: f.original, fix: "**" + f.korrektur + "** – " + f.erklaerung }));
       S.errors = S.errors.slice(0, 200); sxSet(dk, ""); save(); addXP(Math.round(r.prozent / 4));
       if (!onDone) return go("scrittura/storico/" + id);
-      view("Risultato Modulo II", `<div class="card result"><div class="big-num">${r.prozent}%</div><p class="muted">Modulo II · stima dell'IA · livello del testo ${esc(r.niveau || "")}</p></div>
-        ${critCard(r.punkte)}<div class="card"><p style="margin:0">${esc(r.lob || "")}</p><p class="muted" style="margin:8px 0 0">La correzione completa, con ogni errore evidenziato, è salvata in Scrittura → Storico.</p></div>
-        <button class="btn lg" id="cont">Continua ${ic("right")}</button>`, uzCrumb);
-      $("cont").onclick = () => onDone(r.prozent);
+      sxShow(id, { cont: () => onDone(r.prozent) });
     } catch (err) { box.innerHTML = aiErrBox(err); $("sxgo").disabled = false; $("sxgo").innerHTML = `${ic("sparkles")} Consegna e correggi`; }
   };
 }
