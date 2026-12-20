@@ -202,6 +202,7 @@ function uzHub(a, b) {
       ${last ? `<div class="kpis">${Object.entries(last.mods).map(([k, v]) => `<div class="kpi"><b>${v}%</b><small>${esc(k)}</small></div>`).join("")}<div class="kpi"><b>${list.length}</b><small>prove fatte</small></div></div>` : ""}</section>
     <div class="card"><div class="row"><b>Cronometro come all'esame</b><span class="spacer"></span><label class="row tag"><input type="checkbox" id="timed" ${S.timed ? "checked" : ""}> Attivo</label></div>
       <p class="muted" style="margin:6px 0 0">Ascolti e testi del Modulo I sono generati da zero ogni volta da Gemini. Scrittura e orale vengono corretti con i criteri dell'esame.</p></div>
+    <div class="sec"><h3>I tuoi testi scritti · correzione</h3></div>${uzMyTexts()}
     <div class="mods">
       ${mod("unibz/completo", "grad", "Simulazione completa", "Modulo I → II → III, con lo stesso sbarramento dell'esame", "#b8860b")}
       ${Object.entries(UZ_MOD).map(([k, m]) => mod("unibz/m" + k.length, m.ic, m.t + " · " + m.min + " min", m.s, m.c)).join("")}
@@ -222,7 +223,6 @@ function uzHub(a, b) {
       ${uzLi("unibz/scrittura", "Scrittura", "Una traccia del Modulo II", `${UZ_WRITE.length} tracce B2 · 280 parole · correzione IA`)}
       ${uzLi("unibz/monologo", "Orale", "Un monologo del Modulo III", `${UZ_TALK.length} temi · 3 min preparazione + 2,5 min`)}
     </div>
-    ${uzTexts().length ? `<div class="sec"><h3>I tuoi testi del Modulo II · correzione</h3></div>${uzTextsCard(5)}${uzTexts().length > 5 ? `<button class="btn ghost sm" data-go="unibz/scrittura">Tutti i testi (${uzTexts().length})</button>` : ""}` : ""}
     ${list.length ? `<div class="sec"><h3>Storico</h3></div><div class="card"><table class="tbl"><tr><th>Data</th><th>Risultati</th><th>Esito</th></tr>${list.slice(0, 12).map(x => `<tr><td>${x.d}</td><td>${Object.entries(x.mods).map(([k, v]) => `${esc(k)} ${v}%`).join(" · ")}</td><td>${Object.values(x.mods).every(v => v >= 60) ? `<span class="badge ok">≥ 60%</span>` : `<span class="badge">Non ancora</span>`}</td></tr>`).join("")}</table></div>` : ""}`, { nav: "unibz" });
   $("timed").onchange = e => { S.timed = e.target.checked; save(); };
 }
@@ -416,6 +416,13 @@ function uzTextsCard(max) {
   const list = uzTexts();
   if (!list.length) return "";
   return `<div class="card">${list.slice(0, max).map(e => `<a class="task" href="#scrittura/storico/${e.id}" style="text-decoration:none;color:inherit"><span class="sx-score" style="--c:${sxScoreColor(e.r.prozent)}">${e.r.prozent}</span><span class="t"><b>${esc(e.task.title || "")}</b><small>${sxDate(e.d)} · ${sxWords(e.text)} parole · ${arr(e.r.fehler).length} errori · vedi la correzione</small></span>${ic("right")}</a>`).join("")}</div>`;
+}
+function uzMyTexts() {
+  const n = uzTexts().length, all = sxList().length, drafts = UZ_WRITE.filter(t => sxGet("uz-" + t.id).trim());
+  return (n ? uzTextsCard(5) + (n > 5 ? `<button class="btn ghost sm" data-go="unibz/scrittura">Tutti i testi (${n})</button>` : "") : "")
+    + (drafts.length ? `<div class="card">${drafts.map(t => uzLi("unibz/scrittura/" + t.id, "Da correggere", t.title, `${uzWords(sxGet("uz-" + t.id))} parole · apri e premi «Consegna e correggi»`)).join("")}</div>` : "")
+    + (!n && !drafts.length ? `<div class="card"><p style="margin:0"><b>Nessun testo del Modulo II su questo dispositivo.</b></p><p class="muted" style="margin:6px 0 0">I testi restano salvati solo sul dispositivo (e nel browser) dove li hai scritti: sull'iPhone l'app installata e Safari hanno memorie separate. Aprila dove hai scritto il testo, oppure apri la traccia qui sotto in «Una traccia del Modulo II», incolla il testo e premi «Consegna e correggi».</p></div>` : "")
+    + (all > n ? `<button class="btn ghost sm" data-go="scrittura/storico">Altri testi corretti in Scrittura (${all - n})</button>` : "");
 }
 function uzWriteList() {
   const done = new Set(uzTexts().map(e => e.task.id));
