@@ -192,7 +192,7 @@ function uzHub(a, b) {
   if (a === "m2") return uzModule2(p => uzSave({ "Modulo II": p }));
   if (a === "m3") return uzModule3(null, p => uzSave({ "Modulo III": p }));
   if (a === "ascolto" || a === "lettura") return uzSingle(a === "ascolto" ? "H" : "L", b);
-  if (a === "parole") return uzWordFormation();
+  if (a === "parole") return b === "guidato" ? uzWbGuided() : b === "veloce" ? uzWordFormation() : uzWbGuide();
   if (a === "monologo") return b ? uzModule3([UZ_TALK[+b] || pick(UZ_TALK)], () => go("unibz/monologo"), true) : uzTalkList();
   if (a === "scrittura") return b ? uzWriteTask(UZ_WRITE.find(t => t.id === b), null) : uzWriteList();
   const list = uzList(), last = list[0];
@@ -218,7 +218,7 @@ function uzHub(a, b) {
     <div class="card">
       ${UZ_H_TYPES.map(t => uzLi("unibz/ascolto/" + t, "Ascolto", UZ_TYPES[t].t, "Brano di 5–6 minuti generato dall'IA")).join("")}
       ${UZ_L_TYPES.map(t => uzLi("unibz/lettura/" + t, "Lettura", UZ_TYPES[t].t, "Testo di 600–700 parole generato dall'IA")).join("")}
-      ${uzLi("unibz/parole", "Strutture", "Formazione di parole · senza IA", `${UZ_WB.length} frasi: nomi in -ung/-heit/-keit, aggettivi in -lich/-bar/-los, participi`)}
+      ${uzLi("unibz/parole", "Strutture", "Formazione di parole · guida + esercizi", `Come si fa, le regole e ${UZ_WB.length} frasi passo passo, senza IA`)}
       ${uzLi("unibz/scrittura", "Scrittura", "Una traccia del Modulo II", `${UZ_WRITE.length} tracce B2 · 280 parole · correzione IA`)}
       ${uzLi("unibz/monologo", "Orale", "Un monologo del Modulo III", `${UZ_TALK.length} temi · 3 min preparazione + 2,5 min`)}
     </div>
@@ -406,7 +406,146 @@ function uzItems(el, qs, onDone) {
 // ============================================================ STRUTTURE · formazione di parole (offline)
 function uzWordFormation() {
   const items = shuffle(UZ_WB).slice(0, 12).map(([s, base, x]) => ({ s, hint: base, x, task: "FORMA LA PAROLA GIUSTA", it: "", cs: true }));
-  runCloze("Formazione di parole", items, { again: "unibz/parole", back: "unibz", nav: "unibz", crumb: "Esame B2 unibz" });
+  runCloze("Formazione di parole", items, { again: "unibz/parole/veloce", back: "unibz/parole", nav: "unibz", crumb: "Formazione di parole" });
+}
+
+// Guida: che cos'è l'esercizio e il metodo in 4 passi
+const UZ_WB_N = [["-ung", "die", "verbo", "entscheiden → die Entscheidung, vorbereiten → die Vorbereitung"],
+  ["-heit", "die", "aggettivo breve", "frei → die Freiheit, gesund → die Gesundheit"],
+  ["-keit", "die", "aggettivo in -lich, -ig, -bar, -sam", "möglich → die Möglichkeit, schwierig → die Schwierigkeit"],
+  ["-igkeit", "die", "aggettivo in -los, -haft o breve", "arbeitslos → die Arbeitslosigkeit, genau → die Genauigkeit"],
+  ["-ion / -ation", "die", "verbo in -ieren", "diskutieren → die Diskussion, organisieren → die Organisation"],
+  ["-ität", "die", "aggettivo straniero", "mobil → die Mobilität"],
+  ["-schaft", "die", "nome di persona", "der Freund → die Freundschaft"],
+  ["-nis", "das / die", "verbo", "ergeben → das Ergebnis, kennen → die Kenntnis"],
+  ["-e (spesso + Umlaut)", "die", "aggettivo di misura", "groß → die Größe, lang → die Länge"],
+  ["-er", "der", "verbo → la persona che lo fa", "teilnehmen → der Teilnehmer"],
+  ["infinito con maiuscola", "das", "verbo → l'azione", "lesen → das Lesen, beim Lesen"],
+  ["senza finale", "der / die", "verbo", "besuchen → der Besuch, wählen → die Wahl, ankommen → die Ankunft"]];
+const UZ_WB_A = [["-lich", "con la qualità di …", "die Person → persönlich, verstehen → verständlich"],
+  ["-ig", "che ha …", "die Geduld → geduldig, der Wind → windig"],
+  ["-isch", "relativo a …", "die Politik → politisch, die Praxis → praktisch"],
+  ["-bar", "che si può …", "lösen → lösbar, trinken → trinkbar"],
+  ["-los", "senza …", "die Arbeit → arbeitslos, der Grund → grundlos"],
+  ["-voll / -reich", "pieno di …", "der Sinn → sinnvoll, der Erfolg → erfolgreich"],
+  ["-sam / -haft", "che tende a … / con …", "sparen → sparsam, der Fehler → fehlerhaft"],
+  ["un-", "il contrario", "möglich → unmöglich, höflich → unhöflich"],
+  ["-end (participio I)", "che sta facendo", "steigen → die steigenden Mieten"],
+  ["ge-…-t / -en (participio II)", "che è stato …", "stehlen → das gestohlene Fahrrad"]];
+function uzWbGuide() {
+  const row = c => `<tr>${c.map((x, i) => `<td>${i ? esc(x) : `<b>${esc(x)}</b>`}</td>`).join("")}</tr>`;
+  view("Formazione di parole", `
+    <section class="hero"><small style="opacity:.8;font-weight:600;letter-spacing:.06em">MODULO I · STRUTTURE LINGUISTICHE</small><h2>Come si fa la formazione di parole</h2>
+      <p>Nel testo ci sono delle lacune. Accanto a ogni lacuna c'è una <b>parola base</b>, per esempio <i>entscheiden</i>. Non devi inventare niente: devi <b>trasformare</b> quella parola nella forma che serve alla frase, per esempio <i>Entscheidung</i>.</p></section>
+    <div class="row" style="margin:4px 0 18px"><button class="btn" data-go="unibz/parole/guidato">${ic("right")} Allenamento passo passo</button><button class="btn ghost" data-go="unibz/parole/veloce">Allenamento veloce (12 frasi)</button></div>
+    <div class="sec"><h3>Il metodo in 4 passi</h3></div>
+    <div class="card theory">
+      <p><b>1. Leggi tutta la frase</b>, non solo la lacuna. Guarda la parola subito prima e quella subito dopo.</p>
+      <p><b>2. Decidi che tipo di parola serve.</b> È la domanda più importante:</p>
+      <table class="tbl"><tr><th>Se vedi…</th><th>Serve…</th><th>Esempio</th></tr>
+        <tr><td>un articolo (der, die, ein…) o una preposizione (nach, beim…) e dopo la lacuna <b>non</b> c'è un nome</td><td><b>un nome</b>, con la maiuscola</td><td>Die ___ (entscheiden) ist … → <b>Entscheidung</b></td></tr>
+        <tr><td>la lacuna è il soggetto all'inizio della frase</td><td><b>un nome</b></td><td>___ (gesund) ist wichtig → <b>Gesundheit</b></td></tr>
+        <tr><td>subito dopo la lacuna c'è un nome</td><td><b>un aggettivo con la desinenza</b></td><td>eine sehr ___ (der Freund) Antwort → <b>freundliche</b></td></tr>
+        <tr><td>sein, werden, finden o un altro verbo vicino, e nessun nome dopo</td><td><b>un aggettivo o avverbio senza desinenza</b></td><td>Das Problem ist leicht ___ (lösen) → <b>lösbar</b></td></tr>
+        <tr><td>un verbo modale (müssen, wollen…) o zu, e manca l'infinito alla fine</td><td><b>un verbo all'infinito</b></td><td>Wir müssen den Text ___ (kurz) → <b>kürzen</b></td></tr></table>
+      <p style="margin-top:14px"><b>3. Scegli la finale giusta</b> con le tabelle qui sotto. Chiediti anche se il senso è positivo o negativo (<i>un-</i>, <i>-los</i>).</p>
+      <p><b>4. Controlla la forma finale:</b> maiuscola per i nomi (all'esame conta), singolare o plurale (lo dice il verbo: <i>ist</i> o <i>sind</i>), desinenza dell'aggettivo, Umlaut (groß → Größe, Jahr → jährlich).</p></div>
+    <div class="sec"><h3>Esempio svolto</h3></div>
+    <div class="card theory"><p class="cloze" style="margin-top:0">Wir haben ein sehr ________ Gespräch geführt. <span class="badge">die Person</span></p>
+      <p><b>Passo 1-2.</b> Dopo la lacuna c'è <i>Gespräch</i>, un nome: serve un aggettivo che lo descrive.</p>
+      <p><b>Passo 3.</b> Da un nome si fa un aggettivo con <i>-lich</i>: Person → <i>persönlich</i> (con Umlaut).</p>
+      <p><b>Passo 4.</b> <i>ein … Gespräch</i> è neutro, accusativo, dopo <i>ein</i> → desinenza <b>-es</b>: <b>persönliches</b>.</p></div>
+    <div class="sec"><h3>Nomi: le finali più frequenti</h3></div>
+    <div class="card theory"><p class="muted" style="margin-top:0">Quasi tutti i nomi derivati sono femminili (die). Trucco per -heit / -keit: dopo -lich, -ig, -bar, -sam si usa <b>-keit</b>; dopo -los e -haft <b>-igkeit</b>; altrimenti di solito <b>-heit</b>.</p>
+      <table class="tbl"><tr><th>Finale</th><th>Genere</th><th>Da…</th><th>Esempi</th></tr>${UZ_WB_N.map(row).join("")}</table></div>
+    <div class="sec"><h3>Aggettivi: le finali più frequenti</h3></div>
+    <div class="card theory"><p class="muted" style="margin-top:0">Davanti a un nome l'aggettivo prende la desinenza (ein freundlich<b>er</b> Mann, die steigend<b>en</b> Mieten). Dopo sein/werden resta senza desinenza.</p>
+      <table class="tbl"><tr><th>Finale</th><th>Significato</th><th>Esempi</th></tr>${UZ_WB_A.map(row).join("")}</table></div>
+    <div class="sec"><h3>Verbi da aggettivi</h3></div>
+    <div class="card theory"><p style="margin-top:0">kurz → <b>kürzen</b>, breit → <b>verbreitern</b>, doppelt → <b>verdoppeln</b>, klar → <b>erklären</b>. Spesso con <i>ver-</i> o <i>er-</i> e Umlaut.</p></div>
+    <div class="sec"><h3>Gli errori che costano punti</h3></div>
+    <div class="card theory"><p style="margin-top:0">Nome scritto con la minuscola · aggettivo davanti al nome senza desinenza · singolare al posto del plurale (Gute <b>Kenntnisse</b> … werden) · Umlaut dimenticato · parola giusta ma tipo sbagliato (Entscheiden invece di Entscheidung).</p></div>
+    <div class="row" style="margin-top:8px"><button class="btn" data-go="unibz/parole/guidato">${ic("right")} Allenamento passo passo</button><button class="btn ghost" data-go="unibz/parole/veloce">Allenamento veloce</button></div>`, { back: true, crumb: "Esame B2 unibz", nav: "unibz" });
+}
+
+// Allenamento passo passo: 1) che tipo di parola serve 2) scrivi la parola 3) spiegazione
+const UZ_ART = /^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|kein|keine|keinen|keinem|keiner|keines)$/i;
+const UZ_PREP = /^(beim|nach|vor|mit|bei|von|vom|zum|zur|für|ohne|über|auf|in|im|aus|durch)$/i;
+function uzWbKind(x) { return /→ verbo/.test(x) ? "V" : /aggettivo$|aggettivo |participio|un-/.test(x.replace(/.*→/, "→")) && !/→ nome|→ persona|sostantivato|miss-/.test(x) ? "A" : "N"; }
+function uzWbWhy(s, kind, ans) {
+  const [pre, post] = s.split(/\{[^}]+\}/), b = (pre.trim().split(/\s+/).pop() || "").replace(/[^\wäöüÄÖÜß]/g, ""), a = (post.trim().split(/\s+/)[0] || "").replace(/[^\wäöüÄÖÜß]/g, "");
+  const nounAfter = /^[A-ZÄÖÜ]/.test(a);
+  if (kind === "N") return !pre.trim() ? `La lacuna è all'inizio ed è il soggetto della frase: serve un <b>nome</b>, con la maiuscola.`
+    : UZ_ART.test(b) ? `Prima della lacuna c'è l'articolo «${esc(b)}» e dopo non c'è un nome: serve un <b>nome</b>, con la maiuscola.`
+    : UZ_PREP.test(b) ? `Prima della lacuna c'è «${esc(b)}»: dopo una preposizione serve un <b>nome</b>, con la maiuscola.`
+    : `La parola fa da soggetto o da oggetto: serve un <b>nome</b>, con la maiuscola.`;
+  if (kind === "V") return `Nella frase c'è un verbo modale (müssen, wollen, können…) e alla fine manca l'infinito: serve un <b>verbo</b>.`;
+  return nounAfter ? `Subito dopo la lacuna c'è il nome «${esc(a)}»: serve un <b>aggettivo</b> che lo descrive, con la desinenza giusta (qui <b>-${esc((ans.match(/(en|er|es|em|e)$/) || [""])[0])}</b>).`
+    : `Dopo la lacuna non c'è un nome: la parola dice com'è qualcosa o come si fa. Serve un <b>aggettivo/avverbio senza desinenza</b>.`;
+}
+function uzWbGuided() {
+  const items = shuffle(UZ_WB).slice(0, 10), KN = { N: "Un nome", A: "Un aggettivo / avverbio", V: "Un verbo" };
+  let i = 0, score = 0, kindOK = 0; const wrong = [];
+  const draw = () => {
+    if (i >= items.length) {
+      const pct = Math.round(score / items.length * 100); addXP(score * 3);
+      view("Risultato", `<div class="card result"><div class="big-num">${pct}%</div><h2 style="margin-top:8px">${pct >= 80 ? "Ottimo" : pct >= 60 ? "Sufficiente all'esame" : "Continua così"}</h2>
+        <p class="muted">${score} parole giuste su ${items.length} · tipo di parola riconosciuto ${kindOK} volte su ${items.length}</p></div>
+        ${wrong.length ? `<div class="card"><h3>Da rivedere</h3>${wrong.map(([s, base, x]) => `<div class="vocab"><div><b>${md(s.replace(/\{([^}|]+)[^}]*\}/g, "**$1**"))}</b><br><small class="muted">${esc(base)} · ${esc(x)}</small></div></div>`).join("")}</div>` : ""}
+        <div class="row"><button class="btn" data-go="unibz/parole/guidato">${ic("refresh")} Ancora</button><button class="btn ghost" data-go="unibz/parole">Rileggi la guida</button></div>`, { back: true, nav: "unibz" });
+      if (pct >= 90) confetti(); return;
+    }
+    const [s, base, x] = items[i], kind = uzWbKind(x), g = s.match(/\{([^}]+)\}/)[1], ans = gapAns(g)[0];
+    const blank = esc(s).replace(/\{[^}]+\}/, `<span class="gapfix" style="opacity:.5">________</span>`);
+    view("Passo passo", `${stepbar(i, items.length)}<div class="card"><span class="tag">PASSO 1 · CHE TIPO DI PAROLA SERVE?</span>
+      <div style="margin-top:8px"><span class="badge">${esc(base)}</span></div><p class="cloze">${blank}</p>
+      ${["N", "A", "V"].map((k, n) => `<button class="opt" data-k="${k}"><span class="k">${n + 1}</span>${KN[k]}</button>`).join("")}
+      <div id="fb" class="feedback"></div></div>`, { back: true, crumb: "Formazione di parole", nav: "unibz" });
+    let picked = false;
+    const choose = k => {
+      if (picked) return; picked = true;
+      const ok = k === kind; if (ok) kindOK++;
+      $app.querySelectorAll(".opt").forEach(b => { b.disabled = true; if (b.dataset.k === kind) b.classList.add("ok"); else if (b.dataset.k === k) b.classList.add("bad"); });
+      const fb = $("fb"); fb.className = "feedback " + (ok ? "ok" : "bad");
+      fb.innerHTML = `${ok ? "Giusto." : "Non proprio."} ${uzWbWhy(s, kind, ans)}`;
+      later(step2, ok ? 1400 : 3200);
+    };
+    const step2 = () => {
+      view("Passo passo", `${stepbar(i, items.length)}<div class="card"><span class="tag">PASSO 2 · SCRIVI LA PAROLA</span>
+        <div style="margin-top:8px"><span class="badge">${esc(base)}</span> <span class="badge">${KN[kind]}</span></div>
+        <p class="muted" style="margin:10px 0 0">${uzWbWhy(s, kind, ans)}</p>
+        <p class="muted" style="margin:6px 0 0">Regola: <b>${esc(x)}</b>. Controlla maiuscola, plurale, desinenza e Umlaut.</p>
+        <p class="cloze">${clozeHTML({ s })}</p>
+        <div class="row" style="margin-top:16px"><button class="btn" id="chk">Controlla</button><button class="btn ghost" id="sol">Mostra soluzione</button></div>
+        <div id="fb" class="feedback"></div></div>`, { back: true, crumb: "Formazione di parole", nav: "unibz" });
+      const inp = $app.querySelector("input.gap"); inp.focus();
+      let done = false;
+      const check = reveal => {
+        if (done) { i++; return draw(); }
+        done = true; const v = inp.value, ok = !reveal && gapOK(v, g, true);
+        inp.disabled = true; inp.classList.add(ok ? "ok" : "bad");
+        if (!ok) { wrong.push(items[i]); inp.insertAdjacentHTML("afterend", `<span class="gapsol">${esc(ans)}</span>`); } else score++;
+        let tip = "";
+        if (!ok && !reveal && v.trim()) {
+          if (v.trim().toLowerCase() === ans.toLowerCase()) tip = "La parola è giusta, ma conta la maiuscola/minuscola: i nomi si scrivono con la maiuscola, aggettivi e verbi con la minuscola.";
+          else if (kind === "A" && ans.toLowerCase().startsWith(v.trim().toLowerCase())) tip = "La base è giusta, manca la desinenza dell'aggettivo davanti al nome.";
+          else if (v.trim().replace(/[äöü]/gi, m => ({ ä: "a", ö: "o", ü: "u", Ä: "A", Ö: "O", Ü: "U" })[m]) === ans.replace(/[äöü]/gi, m => ({ ä: "a", ö: "o", ü: "u", Ä: "A", Ö: "O", Ü: "U" })[m])) tip = "Quasi: manca o è di troppo l'Umlaut.";
+        }
+        const fb = $("fb"); fb.className = "feedback " + (ok ? "ok" : "bad");
+        fb.innerHTML = `${ok ? pick(PRAISE) : reveal ? "Soluzione:" : "Non ancora."} <b>${esc(base)} → ${esc(ans)}</b> · ${esc(x)}${tip ? `<br>${esc(tip)}` : ""}`;
+        speak(s.replace(/\{([^}|]+)[^}]*\}/g, "$1"));
+        $("chk").textContent = "Avanti"; const so = $("sol"); if (so) so.remove();
+      };
+      $("chk").onclick = () => check(false); $("sol").onclick = () => check(true);
+      inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); check(false); } };
+      const kh = e => { if (e.key === "Enter" && done && e.target.tagName !== "INPUT") { e.preventDefault(); check(false); } };
+      document.addEventListener("keydown", kh); cleanup.push(() => document.removeEventListener("keydown", kh));
+    };
+    $app.querySelectorAll(".opt").forEach(b => b.onclick = () => choose(b.dataset.k));
+    const kh = e => { if (/^[1-3]$/.test(e.key)) choose(["N", "A", "V"][+e.key - 1]); };
+    document.addEventListener("keydown", kh); cleanup.push(() => document.removeEventListener("keydown", kh));
+  };
+  draw();
 }
 
 // ============================================================ MODULO II · produzione scritta
