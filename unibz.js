@@ -195,6 +195,7 @@ const uzCrumb = { back: true, crumb: "Esame B2 unibz", nav: "unibz" };
 
 // ============================================================ HUB
 function uzHub(a, b) {
+  if (a === "piano") return uzPlan();
   if (a === "completo") return uzFull();
   if (a === "m1") return uzModule1(p => uzSave({ "Modulo I": p }));
   if (a === "m2") return uzModule2(p => uzSave({ "Modulo II": p }));
@@ -210,6 +211,7 @@ function uzHub(a, b) {
       ${last ? `<div class="kpis">${Object.entries(last.mods).map(([k, v]) => `<div class="kpi"><b>${v}%</b><small>${esc(k)}</small></div>`).join("")}<div class="kpi"><b>${list.length}</b><small>prove fatte</small></div></div>` : ""}</section>
     <div class="card"><div class="row"><b>Cronometro come all'esame</b><span class="spacer"></span><label class="row tag"><input type="checkbox" id="timed" ${S.timed ? "checked" : ""}> Attivo</label></div>
       <p class="muted" style="margin:6px 0 0">Ascolti e testi del Modulo I sono generati da zero ogni volta da Gemini. Scrittura e orale vengono corretti con i criteri dell'esame.</p></div>
+    ${uzPlanCard()}
     <div class="mods">
       ${mod("unibz/completo", "grad", "Simulazione completa", "Modulo I → II → III, con lo stesso sbarramento dell'esame", "#b8860b")}
       ${Object.entries(UZ_MOD).map(([k, m]) => mod("unibz/m" + k.length, m.ic, m.t + " · " + m.min + " min", m.s, m.c)).join("")}
