@@ -20,7 +20,15 @@ const UZ_TYPES = {
 };
 const UZ_H_TYPES = ["rfn", "mc", "match"], UZ_L_TYPES = ["mc", "match", "gap", "wb"];
 const UZ_THEMES = ["Wohnungssuche von Studierenden in Bozen", "Mehrsprachigkeit in Südtirol", "Overtourism in den Dolomiten", "Künstliche Intelligenz an Universitäten", "Klimawandel und Gletscher in den Alpen", "Homeoffice und neue Arbeitsmodelle", "Nachhaltige Mobilität in Städten", "Ernährungstrends junger Menschen", "Ehrenamt und freiwilliges Engagement", "Fachkräftemangel in der Pflege", "Digitale Medien und Konzentration", "Bergsport und Sicherheit", "Regionale Landwirtschaft und Apfelanbau", "Studieren im Ausland mit Erasmus", "Lebenslanges Lernen", "Second-Hand-Mode und Konsum", "Wasser als knappe Ressource", "Stadt oder Land: Wo leben junge Menschen?", "Schlaf und Gesundheit", "Die Vier-Tage-Woche", "Lesen im digitalen Zeitalter", "Wölfe und Bären in den Alpen", "Bürgerbeteiligung in der Gemeinde", "Start-ups in kleinen Regionen"];
-const UZ_SYS = "Du bist erfahrene Autorin von Prüfungsmaterialien für die Deutschprüfungen des Sprachenzentrums der Freien Universität Bozen (unibz) auf Niveau B2 des GER und DaF-Lehrerin. Deine Texte sind authentisch (Zeitungsartikel, Reportagen, Radiobeiträge, Interviews, Vorträge, Diskussionen), sprachlich fehlerfrei, sachlich korrekt und auf echtem B2-Niveau: komplexe Sätze, Nominalstil, Konnektoren, Passiv, Konjunktiv. Die Aufgaben prüfen Verständnis, nicht Allgemeinwissen. Erklärungen für die Lernende (Italienerin) auf Italienisch. Antworte ausschließlich mit gültigem JSON ohne Markdown.";
+const UZ_SYS = "Du bist erfahrene Autorin von Prüfungsmaterialien für die Deutschprüfungen des Sprachenzentrums der Freien Universität Bozen (unibz) auf Niveau B2 des GER und DaF-Lehrerin. Deine Texte wirken authentisch (Zeitungsartikel, Reportagen, Radiobeiträge, Interviews, Vorträge, Diskussionen), sind sprachlich fehlerfrei, sachlich korrekt und genau auf Niveau B2 des GER, nicht C1. Die Aufgaben prüfen Verständnis, nicht Allgemeinwissen. Erklärungen für die Lernende (Italienerin) auf Italienisch. Antworte ausschließlich mit gültigem JSON ohne Markdown.";
+
+// Livello dei testi del Modulo I: B2 descritto in modo concreto, perché «B2 autentico» porta Gemini verso il C1.
+const UZ_LEVEL = `Sprachniveau B2 (GER), nicht C1: Ein B2-Lerner versteht die Hauptaussagen und wichtige Details von klar aufgebauten Texten zu konkreten und abstrakten Themen in der Standardsprache.
+- Sätze meist 12–22 Wörter, höchstens ein Nebensatz pro Satz; Passiv, Konjunktiv II und Nominalisierungen nur gelegentlich, nie gehäuft.
+- Allgemeinsprachlicher Wortschatz zu aktuellen Themen; Fachwörter, seltene Redewendungen, Ironie und Anspielungen vermeiden oder im Text kurz erklären.
+- Klare Struktur: ein Gedanke pro Absatz, Konnektoren (deshalb, trotzdem, außerdem, einerseits … andererseits) machen den Zusammenhang deutlich.
+- Meinungen, Gründe, Zahlen und Beispiele werden ausdrücklich genannt, nicht nur angedeutet.`;
+const UZ_ITEMS = `Regeln für die Aufgaben: Jede Frage prüft eine Hauptaussage, eine Meinung oder ein wichtiges Detail, das im Text klar steht (keine Nebensächlichkeiten, keine Fangfragen zu einzelnen Wörtern). Die richtige Antwort ist mit anderen Worten formuliert als der Text. Falsche Optionen sind plausibel, werden aber durch den Text eindeutig widerlegt. Eine gut vorbereitete B2-Lernende sollte etwa 70 % richtig lösen.`;
 
 // ---------- Modulo II · tracce (B2, ca. 280 parole). Tipi di testo dal PDF.
 const UZ_WRITE = [
@@ -263,8 +271,8 @@ function uzGen(sec, type) {
   const n = { rfn: 10, mc: 8, match: 8, gap: 10, wb: 10 }[type];
   let task;
   if (H) task = {
-    rfn: `${n} Aussagen in der Reihenfolge des Hörtextes. options immer genau ["Richtig", "Falsch", "Nicht im Text"]; jede Kategorie mindestens zweimal. "Nicht im Text" heißt: Der Text sagt dazu nichts (plausibel, aber nicht erwähnt).`,
-    mc: `${n} Fragen in der Reihenfolge des Hörtextes, je 3 Antwortoptionen (nur eine richtig, die anderen plausibel und mit Wörtern aus dem Text).`,
+    rfn: `${n} Aussagen in der Reihenfolge des Hörtextes. options immer genau ["Richtig", "Falsch", "Nicht im Text"]; jede Kategorie mindestens zweimal. "Nicht im Text" heißt: Der Text sagt zu dieser Aussage nichts; sie passt zum Thema, aber man erkennt beim Hören klar, dass sie nicht vorkommt.`,
+    mc: `${n} Fragen in der Reihenfolge des Hörtextes, je 3 Antwortoptionen (nur eine richtig).`,
     match: `Der Hörtext ist eine Diskussion oder ein Interview mit 3 Gästen plus Moderation (Moderation zählt nicht). ${n} Aussagen, die jeweils genau einer der 3 Personen zugeordnet werden. options = die 3 Namen der Gäste, für alle Fragen gleich und in gleicher Reihenfolge.`
   }[type];
   else task = {
@@ -275,14 +283,20 @@ function uzGen(sec, type) {
   }[type];
   const prompt = H
     ? `Erstelle eine Hörverstehensaufgabe für die Deutschprüfung B2 der Freien Universität Bozen (unibz), Modul I. Aufgabentyp: ${T.de}
-Hörtext: ein authentischer Radiobeitrag, ein Interview, eine Diskussion oder ein Vortrag zum Thema „${theme}“ (bei Bedarf passendes verwandtes Thema), Länge 750–850 Wörter (= 5–6 Minuten gesprochen), natürliche gesprochene Sprache mit Nebensätzen, Zahlen und Meinungen. Als "segments": [{"speaker": "Name", "text": "..."}] in der richtigen Reihenfolge (jeder Beitrag 1–5 Sätze; Sprecher mit Vor- und Nachnamen oder "Moderatorin").
+Hörtext: ein authentischer Radiobeitrag, ein Interview, eine Diskussion oder ein Vortrag zum Thema „${theme}“ (bei Bedarf passendes verwandtes Thema), Länge 750–850 Wörter (= 5–6 Minuten gesprochen), natürliche, deutlich gesprochene Standardsprache mit Zahlen und Meinungen, ohne Dialekt. Als "segments": [{"speaker": "Name", "text": "..."}] in der richtigen Reihenfolge (jeder Beitrag 1–5 Sätze; Sprecher mit Vor- und Nachnamen oder "Moderatorin").
+${UZ_LEVEL}
 Aufgabe: ${task}
-JSON: {"title": "...", "instructions": "Aufgabenstellung auf Deutsch wie in der Prüfung", "segments": [...], "questions": [{"q": "...", "options": [...], "a": Index, "expl": "Begründung auf Italienisch mit der Stelle im Text"}]}`
+${UZ_ITEMS}
+JSON: {"title": "...", "instructions": "Aufgabenstellung auf Deutsch wie in der Prüfung", "segments": [...], "questions": [{"q": "...", "options": [...], "a": Index, "expl": "Begründung auf Italienisch mit der Stelle im Text"}], "glossar": [{"de": "schwieriges Wort oder Wendung aus dem Text", "it": "traduzione italiana"}]}
+"glossar": 8–12 Wörter oder Wendungen aus dem Text, die für B2-Lernende schwierig sein können.`
     : `Erstelle eine Leseverstehensaufgabe für die Deutschprüfung B2 der Freien Universität Bozen (unibz), Modul I (Leseverstehen und sprachliche Strukturen). Aufgabentyp: ${T.de}
-Text: ein authentischer Zeitungs- oder Magazinartikel zum Thema „${theme}“, 600–700 Wörter, mit Überschrift, in Absätzen (durch Leerzeile getrennt).
+Text: ein Zeitungs- oder Magazinartikel im Stil einer Regionalzeitung oder eines Magazins zum Thema „${theme}“, 600–700 Wörter, mit Überschrift, in Absätzen (durch Leerzeile getrennt).
+${UZ_LEVEL}
 Aufgabe: ${task}
-JSON: {"title": "Überschrift des Artikels", "instructions": "Aufgabenstellung auf Deutsch wie in der Prüfung", "texts": [{"label": "...", "text": "..."}], "questions": [{"q": "...", ${type === "wb" ? '"base": "...", "answers": ["..."]' : '"options": [...], "a": Index'}, "expl": "Erklärung auf Italienisch"}]}`;
-  return gemini(prompt, UZ_SYS, true, false, 0.9).then(d => uzClean(d, sec, type));
+${type === "mc" || type === "match" ? UZ_ITEMS : "Lücken nur mit häufigem B2-Wortschatz und B2-Grammatik; das Grundwort bzw. die richtige Option ist für B2-Lernende bekannt."}
+JSON: {"title": "Überschrift des Artikels", "instructions": "Aufgabenstellung auf Deutsch wie in der Prüfung", "texts": [{"label": "...", "text": "..."}], "questions": [{"q": "...", ${type === "wb" ? '"base": "...", "answers": ["..."]' : '"options": [...], "a": Index'}, "expl": "Erklärung auf Italienisch"}], "glossar": [{"de": "schwieriges Wort oder Wendung aus dem Text", "it": "traduzione italiana"}]}
+"glossar": 8–12 Wörter oder Wendungen aus dem Text, die für B2-Lernende schwierig sein können (bei Lücken nicht die Lösungen).`;
+  return gemini(prompt, UZ_SYS, true, false, 0.6).then(d => uzClean(d, sec, type));
 }
 function uzClean(d, sec, type) {
   let qs = arr(d.questions).filter(q => q && q.q);
@@ -294,7 +308,8 @@ function uzClean(d, sec, type) {
   if (qs.length < 4) throw new Error("BADJSON");
   if (sec === "H" && !arr(d.segments).length) throw new Error("BADJSON");
   if (sec === "L" && !arr(d.texts).length) throw new Error("BADJSON");
-  return { ...d, questions: qs, segments: arr(d.segments), texts: arr(d.texts), sec, type };
+  const glossar = arr(d.glossar).filter(g => g && g.de && g.it).slice(0, 14);
+  return { ...d, glossar, questions: qs, segments: arr(d.segments), texts: arr(d.texts), sec, type };
 }
 function uzModule1(onDone) {
   const hTypes = shuffle(UZ_H_TYPES).slice(0, 2), lTypes = [pick(["mc", "match"]), pick(["gap", "wb"])];
@@ -359,6 +374,7 @@ async function uzPart(p, deadline, done, label, single) {
   }
   const finish = uzItems($("qs"), d.questions, (sc, tot) => {
     if (H) { const t = document.createElement("details"); t.className = "card"; t.innerHTML = `<summary class="tag" style="cursor:pointer">Mostra la trascrizione</summary><p class="reading">${esc(d.segments.map(s => s.speaker + ": " + s.text).join("\n"))}</p>`; $app.appendChild(t); }
+    if (d.glossar.length) { const g = document.createElement("details"); g.className = "card"; g.innerHTML = `<summary class="tag" style="cursor:pointer">Parole difficili del ${H ? "brano" : "testo"} (${d.glossar.length})</summary><table class="tbl" style="margin-top:10px">${d.glossar.map(x => `<tr><td><b>${esc(x.de)}</b></td><td>${esc(x.it)}</td></tr>`).join("")}</table>`; $app.appendChild(g); }
     if (single) return done(sc, tot);
     const box = document.createElement("div"); box.className = "card";
     box.innerHTML = `<div class="row"><b>${sc}/${tot} (${Math.round(sc / tot * 100)}%)</b><span class="spacer"></span><button class="btn" id="nextP">Continua ${ic("right")}</button></div>`;
