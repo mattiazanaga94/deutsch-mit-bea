@@ -20,26 +20,27 @@ const UZP = {
   o1: ["unibz/monologo", "Orale", "1 monologo, per non perdere il ritmo"],
   sim: ["unibz/completo", "Simulazione", "Simulazione completa con cronometro: Modulo I → II → III"],
   err: ["lab/fehler", "Errori", "Ripassa gli errori delle prove precedenti"],
+  rw: ["unibz/scrittura", "Riscrittura", "Riscrivi le frasi sbagliate del testo precedente, guardando la correzione frase per frase"],
   rc: ["unibz/scrittura", "Correzioni", "Rileggi le correzioni frase per frase dei tuoi testi"],
 };
 const UZ_PLAN2 = {
   "2026-12-23": ["hma", "lgap"],
-  "2026-12-24": ["lma", "pv"],
-  "2026-12-25": ["hmc", "lwb"],
+  "2026-12-24": ["w", "pv"],
+  "2026-12-25": ["rw", "hmc", "lwb"],
   "2026-12-26": ["lgap", "hrfn"],
-  "2026-12-27": ["hma", "o1"],
+  "2026-12-27": ["rw", "hma", "lmc"],
   "2026-12-28": ["lmc", "hrfn"],
-  "2026-12-29": ["lwb", "pp"],
-  "2026-12-30": ["o", "hmc"],
-  "2026-12-31": ["lma", "pv"],
-  "2027-01-01": ["hma", "lgap"],
+  "2026-12-29": ["rw", "lwb", "pp"],
+  "2026-12-30": ["w", "hmc"],
+  "2026-12-31": ["rw", "lma"],
+  "2027-01-01": ["rw", "hma", "lgap"],
   "2027-01-02": ["lwb", "hrfn"],
-  "2027-01-03": ["lmc", "pv"],
+  "2027-01-03": ["rw", "lmc", "pv"],
   "2027-01-04": ["rc"],
-  "2027-01-05": ["hmc", "lma"],
-  "2027-01-06": ["lgap", "hma"],
+  "2027-01-05": ["w", "hmc"],
+  "2027-01-06": ["rw", "lgap", "hma"],
   "2027-01-07": ["rc"],
-  "2027-01-08": ["lwb", "o1"],
+  "2027-01-08": ["lwb", "lma"],
   "2027-01-09": ["rc"],
   "2027-01-10": ["pg", "lmc"],
 };
@@ -102,7 +103,7 @@ function uzPlan(keep) {
   }).join("");
   view("Piano di ripasso", `
     <section class="hero"><small style="opacity:.8;font-weight:600;letter-spacing:.06em">ESAME B2 UNIBZ · MARTEDÌ 12 GENNAIO 2027</small><h2>${left > 0 ? `Mancano ${left} giorni` : left === 0 ? "Oggi è il giorno dell'esame" : "Esame passato"}</h2>
-      <p>Ogni giorno un'ora di base e, se hai tempo, una seconda ora con più letture, ascolti e parole del Modulo I. Tocca un'attività per aprirla nell'app e spunta la casella quando l'hai finita. Dai la precedenza al Modulo I: senza il 60% lì non si passa allo scritto e all'orale.</p>
+      <p>Ogni giorno un'ora di base e, se hai tempo, una seconda ora per i Moduli I e II: letture, ascolti, parole e un testo scritto ogni due giorni, con la riscrittura delle frasi sbagliate il giorno dopo. Tocca un'attività per aprirla nell'app e spunta la casella quando l'hai finita. Dai la precedenza al Modulo I: senza il 60% lì non si passa allo scritto e all'orale.</p>
       <div class="kpis"><div class="kpi"><b>${done}/${tot}</b><small>attività di base</small></div><div class="kpi"><b>${uzpXDone()}/${uzpXTot()}</b><small>seconda ora</small></div><div class="kpi"><b>${UZ_PLAN.filter(p => uzpDone(p[0], p[2].length) === p[2].length).length}/${UZ_PLAN.length}</b><small>giorni completati</small></div></div>
       <div class="progress" style="margin-top:12px"><i style="width:${Math.round(done / tot * 100)}%"></i></div></section>
     ${days}
