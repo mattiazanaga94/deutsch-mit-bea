@@ -464,7 +464,7 @@ function dictFiltered() {
   return VOCAB.filter(v => (dictF.level === "Tutti" || v.level === dictF.level) && (dictF.topic === "Tutti" || v.topic === dictF.topic) &&
     (!q || norm(v.de + " " + v.it + " " + v.note).includes(q)));
 }
-const WRITE_TOPIC = "Verben zum Schreiben";
+const WRITE_TOPIC = "Verben zum Schreiben", SPEAK_TOPIC = "Verben zum Sprechen";
 function dictionary(openId) {
   const topics = ["Tutti", ...new Set(VOCAB.map(v => v.topic))];
   const res = dictFiltered();
@@ -472,10 +472,11 @@ function dictionary(openId) {
   const saved = new Set(S.custom.map(w => w.de));
   view("Vocabolario", `
     <div class="card"><div class="search"><input class="answer" id="q" placeholder="Cerca in tedesco o in italiano…" value="${esc(dictF.q)}" autocomplete="off">${ic("search")}</div>
-      <div class="filters">${["Tutti", "B1", "B2"].map(l => `<button class="fchip ${dictF.level === l ? "on" : ""}" data-l="${l}">${l === "Tutti" ? "Tutti i livelli" : l}</button>`).join("")}</div>
+      <div class="filters">${["Tutti", "A2", "B1", "B2"].map(l => `<button class="fchip ${dictF.level === l ? "on" : ""}" data-l="${l}">${l === "Tutti" ? "Tutti i livelli" : l}</button>`).join("")}</div>
       <select class="answer" id="topic">${topics.map(t => `<option ${t === dictF.topic ? "selected" : ""}>${t}</option>`).join("")}</select>
       <div class="row" style="margin-top:12px"><span class="tag">${res.length} voci</span><span class="spacer"></span><button class="btn soft" id="ai">${ic("sparkles")} Cerca con l'IA</button></div>
       ${res.length ? `<div class="row" style="margin-top:12px"><small class="muted">Direzione flashcard</small>${seg("fdir", FDIRS, S.fdir)}</div><div class="row" style="margin-top:10px"><button class="btn" data-go="flash/dict">${ic("layers")} Flashcard: ${esc(scope)} (${Math.min(res.length, 40)})</button><button class="btn ghost" data-go="scrivi/t/${encodeURIComponent(dictF.topic)}/${dictF.level}">${ic("edit")} Scrivi in tedesco</button>${res.length >= 4 ? `<button class="btn ghost" data-go="quiz/dict">${ic("checksq")} Test</button>` : ""}</div>` : ""}</div>
+    ${dictF.topic === "Tutti" && !dictF.q ? `<div class="card" style="cursor:pointer" id="ssec"><div class="row"><span class="chip" style="--c:#30b0c7">${ic("mic")}</span><div><b>Verbi per parlare</b><br><small class="muted">${VOCAB.filter(v => v.topic === SPEAK_TOPIC).length} verbi da avere pronti quando parli · ripasso A2 + B1 + B2</small></div><span class="spacer"></span>${ic("right")}</div></div>` : dictF.topic === SPEAK_TOPIC ? `<div class="card flat"><p class="muted" style="margin:0">I verbi che servono nel monologo: dare un'opinione (<i>finden, halten von, vertreten</i>), presentare vantaggi e svantaggi (<i>mit sich bringen, erleichtern, überwiegen</i>), fare esempi (<i>erleben, zeigen</i>) e concludere. Filtra per livello e ripassali con le flashcard; poi ascolta e ripeti la frase d'esempio ad alta voce.</p></div>` : ""}
     ${dictF.topic === "Tutti" && !dictF.q ? `<div class="card" style="cursor:pointer" id="wsec"><div class="row"><span class="chip" style="--c:#ff9f0a">${ic("pen")}</span><div><b>Verbi per scrivere un buon testo</b><br><small class="muted">${VOCAB.filter(v => v.topic === WRITE_TOPIC).length} verbi per e-mail, Forumsbeitrag e argomentazione · Schreiben B1/B2</small></div><span class="spacer"></span>${ic("right")}</div></div>` : dictF.topic === WRITE_TOPIC ? `<div class="card flat"><p class="muted" style="margin:0">Usa questi verbi al posto di <i>sagen, machen, finden</i>: rendono il testo più preciso e alzano il punteggio in <b>Wortschatz</b>. Ognuno ha l'esempio in una frase da esame.</p></div>` : ""}
     <div id="aires"></div>
     <div class="card">${res.map(v => `
@@ -488,6 +489,7 @@ function dictionary(openId) {
   $app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { dictF.level = b.dataset.l; dictionary(); });
   $("topic").onchange = e => { dictF.topic = e.target.value; dictionary(); };
   bindSeg("fdir", v => { S.fdir = v; save(); dictionary(); });
+  if ($("ssec")) $("ssec").onclick = () => { dictF.topic = SPEAK_TOPIC; dictF.level = "Tutti"; dictionary(); window.scrollTo(0, 0); };
   if ($("wsec")) $("wsec").onclick = () => { dictF.topic = WRITE_TOPIC; dictF.level = "Tutti"; dictionary(); window.scrollTo(0, 0); };
   $("ai").onclick = () => aiLookup($("q").value);
   $app.querySelectorAll("[data-add]").forEach(b => b.onclick = e => { e.stopPropagation(); const v = VOCAB[b.dataset.add]; S.custom.push({ de: v.de, it: v.it }); save(); toast("Salvata nel tuo mazzo."); b.outerHTML = `<span class="badge ok">${ic("check")} Nel tuo mazzo</span>`; });
