@@ -126,7 +126,7 @@ function bioLesson(a, b) {
     <div class="mods">${mod(B + "/test", "grad", "Test misto", slides ? "Vocabolario + slide, 16 frasi" : "Vocabolario, 16 frasi", "#b8860b")}${mod(C.key + "/ia", "sparkles", "Esame orale con l'IA", "Il professore ti interroga", "#d6336c")}</div>`, { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
 }
 
-// ===== Ascolta la lezione: spiegazione letta in tedesco e/o in italiano (Web Speech API, gratis e offline) =====
+// ===== Ascolta la lezione: spiegazione letta in tedesco e/o in italiano (audio registrato; se manca, voce del dispositivo) =====
 const bioAudMin = parts => Math.max(1, Math.round(parts.reduce((n, p) => n + p.de.split(" ").length + p.it.split(" ").length, 0) / 140));
 const AUD_MODES = ["Entrambe", "Tedesco", "Italiano"], AUD_RATES = ["0.8×", "1×", "1.2×"];
 function audVoice(lg) {
@@ -146,10 +146,20 @@ function audSplit(t) {
   });
   return out;
 }
+// Voce registrata: voce/<chiave>.mp3, con l'inizio (in secondi) di ogni frase in AUD_VOCE (voce/indice.js).
+// La chiave dipende dal testo: se un testo cambia, quella parte torna alla voce del dispositivo finché l'audio non viene rigenerato.
+function audKey(lg, t) {
+  let a = 0x811c9dc5, b = 0x1505;
+  for (const ch of lg + ":" + t) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = (Math.imul(b, 33) + c) >>> 0; }
+  return lg + "-" + a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}
 function bioListen() {
   const L = bioL, parts = C.AUDIO[L], has = "speechSynthesis" in window;
   const P = S.audioPref = Object.assign({ mode: AUD_MODES[0], rate: AUD_RATES[1] }, S.audioPref || {});
   const sents = parts.map(p => ({ de: audSplit(p.de), it: audSplit(p.it) }));
+  const VO = typeof AUD_VOCE === "object" ? AUD_VOCE : {}, player = new Audio(), broken = new Set();
+  const rec = c => { const k = audKey(c.lg, parts[c.i][c.lg]); return VO[k] && VO[k].length === sents[c.i][c.lg].length && !broken.has(k) ? k : null; };
+  player.preload = "auto"; player.preservesPitch = true;
   let list = [], idx = 0, playing = false, gen = 0, lock = null, tm = null;
   const build = () => {
     const langs = P.mode === AUD_MODES[1] ? ["de"] : P.mode === AUD_MODES[2] ? ["it"] : ["de", "it"];
@@ -160,7 +170,7 @@ function bioListen() {
   view("Ascolta · " + LN(L), `
     <div class="card"><div class="row"><span class="chip lg" style="--c:#5e5ce6">${ic("headphones")}</span><div style="flex:1"><h2 style="margin:0">Ascolta la lezione</h2>
       <small class="muted">${esc(LN(L))} · ${esc(LD(L))}</small></div></div>
-      <p class="muted" style="margin:12px 0 0">Ogni parte viene spiegata prima in tedesco e poi in italiano, solo con i contenuti delle slide. Tocca il titolo di una parte per ascoltarla da lì. Tieni lo schermo acceso: a schermo bloccato la voce si ferma.</p>
+      <p class="muted" style="margin:12px 0 0">Ogni parte viene spiegata prima in tedesco e poi in italiano, solo con i contenuti delle slide. Tocca il titolo di una parte per ascoltarla da lì. Tieni lo schermo acceso: a schermo bloccato la voce può fermarsi.</p>
       <div class="aud-opts"><div><span class="tag">LINGUA</span>${seg("amode", AUD_MODES, P.mode)}</div><div><span class="tag">VELOCITÀ</span>${seg("arate", AUD_RATES, P.rate)}</div></div>
       <p class="muted" id="anote" style="margin:10px 0 0" hidden></p></div>
     ${parts.map((p, i) => `<div class="card aud-part" id="ap-${i}">
@@ -174,7 +184,7 @@ function bioListen() {
       <button class="iconbtn" id="astop" aria-label="Stop" title="Stop">${ic("stop")}</button>
     </div>`, { crumb: C.title + " · " + LN(L), back: bioBase(), nav: C.key });
   const note = t => { const n = $("anote"); n.hidden = !t; n.textContent = t || ""; };
-  if (!has) note("Questo browser non supporta la lettura ad alta voce. Usa Safari su iPhone o Chrome/Edge su PC.");
+  if (!has && !parts.every((p, i) => ["de", "it"].every(lg => rec({ i, lg })))) note("Questo browser non supporta la lettura ad alta voce. Usa Safari su iPhone o Chrome/Edge su PC.");
   const wake = async on => {
     try { if (on && !lock && navigator.wakeLock) lock = await navigator.wakeLock.request("screen"); else if (!on && lock) { lock.release(); lock = null; } } catch { lock = null; }
   };
@@ -191,11 +201,31 @@ function bioListen() {
       if (playing) { const r = el.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 170) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
     }
   };
-  const halt = () => { gen++; clearTimeout(tm); if (has) speechSynthesis.cancel(); };
+  const halt = () => { gen++; clearTimeout(tm); player.pause(); if (has) speechSynthesis.cancel(); };
+  function playRec(c, k) {
+    const g = gen, starts = VO[k], src = "voce/" + k + ".mp3", first = idx - c.j;
+    const ok = () => g === gen && player.dataset.k === k;
+    const fail = () => { if (!ok()) return; gen++; player.pause(); broken.add(k); next(); }; // file mancante o offline: voce del dispositivo
+    const seek = () => { if (ok()) player.currentTime = starts[c.j]; };
+    if (player.dataset.k !== k) { player.dataset.k = k; player.src = src; }
+    player.ontimeupdate = () => {
+      if (!ok() || player.seeking) return;
+      let j = 0; while (j + 1 < starts.length && player.currentTime >= starts[j + 1]) j++;
+      if (first + j > idx) { idx = first + j; ui(); }
+    };
+    player.onended = () => { if (ok()) { idx = first + starts.length; next(); } }; // la pausa tra le parti è già nel file
+    player.onerror = fail;
+    player.onloadedmetadata = () => { player.playbackRate = parseFloat(P.rate) || 1; if (c.j) seek(); };
+    if (player.readyState >= 1) seek();
+    player.playbackRate = parseFloat(P.rate) || 1;
+    player.play().catch(e => { if (!ok()) return; if (e.name === "NotAllowedError") { halt(); playing = false; wake(false); ui(); } else if (e.name !== "AbortError") fail(); });
+  }
   function next() {
     const c = list[idx];
     if (!c) { playing = false; idx = 0; wake(false); ui(); toast("Lezione finita"); return; }
     ui();
+    const k = rec(c); if (k) return playRec(c, k);
+    if (!has) { idx++; return next(); }
     const g = gen, u = new SpeechSynthesisUtterance(c.s), v = audVoice(c.lg);
     u.lang = c.lg === "de" ? "de-DE" : "it-IT"; u.rate = parseFloat(P.rate) || 1; if (v) u.voice = v;
     if (c.lg === "it" && !v && P.mode !== AUD_MODES[1]) note("Sul dispositivo non c'è una voce italiana: l'italiano potrebbe essere letto con un'altra voce. Su iPhone: Impostazioni › Accessibilità › Contenuto letto › Voci › Italiano.");
@@ -209,7 +239,7 @@ function bioListen() {
     u.onerror = e => { if (e.error !== "interrupted" && e.error !== "canceled") go(); };
     speechSynthesis.speak(u);
   }
-  const play = () => { if (!has) return; halt(); playing = true; wake(true); next(); };
+  const play = () => { if (!has && !list.some(rec)) return; halt(); playing = true; wake(true); next(); };
   const pause = () => { halt(); playing = false; wake(false); ui(); };
   const jump = i => { idx = firstOf(Math.max(0, Math.min(parts.length - 1, i))); if (playing) play(); else ui(); };
   build(); ui();
@@ -220,7 +250,7 @@ function bioListen() {
   document.querySelectorAll("[data-ai]").forEach(b => b.onclick = () => { idx = firstOf(+b.dataset.ai); play(); });
   bindSeg("amode", v => { const c = list[idx]; P.mode = v; save(); build(); idx = firstOf(c ? c.i : 0); $("amode").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); playing ? play() : ui(); });
   bindSeg("arate", v => { P.rate = v; save(); $("arate").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); if (playing) play(); });
-  cleanup.push(() => { halt(); wake(false); });
+  cleanup.push(() => { halt(); wake(false); player.removeAttribute("src"); });
 }
 
 let bioQ = "";
