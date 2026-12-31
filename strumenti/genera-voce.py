@@ -23,7 +23,8 @@ LETTERE = {
 SIGLE = {"EU", "UE", "USA", "WWF", "IUCN", "IUPN", "EX", "EW", "CR", "EN", "VU", "NT", "LC", "DD", "NE"}
 PAROLE = {"de": {"Taiga": "Taïga", "Weißtanne": "Weiß-Tanne", "Biozönose": "Bio-Zönose", "IUCN": "I-U-C-N", "IUPN": "I-U-P-N"}, "it": {
     "Shu": "Sciù", "Geb": "Gheb", "Beaufort": "Bofòr", "Little Hollow": "Littol Òllou", "fluid-like": "fluid laic", "Carnot": "Carnò", "Kieran Egan": "Chìran Ìgan",
-    "Marion Deichmann": "Mèrion Dàicman", "Frances": "Frènsis", "Sean": "Sciòn"}}
+    "Marion Deichmann": "Mèrion Dàicman", "Frances": "Frènsis", "Sean": "Sciòn",
+    "image schema": "ìmig schìma", "Johnson": "Giònson", "Black": "Blèk", "Eddington": "Èdington"}}
 
 
 def pronuncia(s, lg):
