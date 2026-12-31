@@ -1,8 +1,10 @@
 // ===== Motore comune per le materie d'esame orale (Biologia, Bewegung…) =====
 // C: { key, store, title, color, icon, course, exam, VOC, LESSONS, CLOZE, QUIZ, ORAL, ORDER }
+// Materia in italiano (Fisica): mono: true → niente tedesco. VOC = [termine, "", definizione, lezione]; ORAL e ORDER senza «it»; in ORAL d = risposta da esporre a voce, r = collegamento;
+//   AUDIO = [{ t, it }]; SUM = { lezione: [{ t: "titolo", p: ["paragrafo con **grassetto**"], f: ["formula · significato"] }] }
 // LESSONS: { n: "descrizione" } oppure { n: { n: "nome", d: "descrizione" } }
 function makeSubject(C) {
-const BIO_VOC = C.VOC, BIO_LESSONS = C.LESSONS, BIO_CLOZE = C.CLOZE, BIO_QUIZ = C.QUIZ, BIO_ORAL = C.ORAL, BIO_ORDER = C.ORDER;
+const BIO_VOC = C.VOC, BIO_LESSONS = C.LESSONS, BIO_CLOZE = C.CLOZE, BIO_QUIZ = C.QUIZ, BIO_ORAL = C.ORAL, BIO_ORDER = C.ORDER, M = !!C.mono;
 const LS = () => Object.keys(BIO_LESSONS).map(Number);
 const LN = l => (BIO_LESSONS[l] && BIO_LESSONS[l].n) || "Lezione " + l;
 const LD = l => { const x = BIO_LESSONS[l]; return x && typeof x === "object" ? x.d : x || ""; };
@@ -51,7 +53,13 @@ function bioPlItem(v) {
   const p = bioPlural(v);
   return { s: `${v[0]} → die {${p}}`, it: v[2], hint: LN(v[3]), task: "SCRIVI IL PLURALE", x: `${v[0]} · Pl. die ${p}`, mark: ok => bioMark(v[0], ok) };
 }
-const bioSlideItem = c => Object.assign({}, c, { hint: "Slide · " + c.t, task: "COMPLETA LA FRASE DELLA SLIDE" });
+const bioSlideItem = c => Object.assign({}, c, { s: bioGaps(c.s), hint: "Slide · " + c.t, task: "COMPLETA LA FRASE DELLA SLIDE" });
+// Definizione → termine (materie in italiano)
+// In italiano si accetta anche la risposta senza accenti
+const noAcc = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const bioGaps = s => M ? s.replace(/\{([^}]+)\}/g, (_, g) => { const p = noAcc(g); return p === g ? `{${g}}` : `{${g}|${p}}`; }) : s;
+const bioTermItem = v => ({ s: bioGaps(`{${v[0]}}`), it: v[2], hint: LN(v[3]), task: "SCRIVI IL TERMINE", x: `${v[0]} = ${v[2]}`, mark: ok => bioMark(v[0], ok) });
+const bioSum = l => (C.SUM && C.SUM[l]) || [];
 const BIO_OPT = (again, task) => ({ again: bioBase() + "/" + again, crumb: C.title + " · " + LN(bioL), back: bioBase(), nav: C.key, task });
 
 function bioHub(a, b, c) {
@@ -59,12 +67,12 @@ function bioHub(a, b, c) {
   if (BIO_LESSONS[a]) { bioL = +a; return bioLesson(b, c); }
   const cards = LS().map(l => {
     const pool = BIO_VOC.filter(v => v[3] === l), known = pool.filter(v => (bioSt(v[0]) || {}).box >= 3).length, sl = bioHasSlides(l);
-    return `<button class="mod" data-go="${C.key}/${l}"><span class="chip" style="--c:${sl ? C.color : "#8e8e93"}">${ic(sl ? "book" : "library")}</span><b>${LN(l)}</b><small>${esc(LD(l))}<br>${pool.length} parole · ${known} consolidate${sl ? " · slide" : " · solo vocabolario"}</small><span class="go">${ic("right")}</span></button>`;
+    return `<button class="mod" data-go="${C.key}/${l}"><span class="chip" style="--c:${sl ? C.color : "#8e8e93"}">${ic(sl ? "book" : "library")}</span><b>${LN(l)}</b><small>${esc(LD(l))}<br>${pool.length} ${M ? "termini" : "parole"} · ${known} ${M ? "consolidati" : "consolidate"}${M ? "" : sl ? " · slide" : " · solo vocabolario"}</small><span class="go">${ic("right")}</span></button>`;
   }).join("");
   view(C.title, `
     <div class="card"><div class="row"><span class="chip lg" style="--c:${C.color}">${ic(C.icon)}</span><div style="flex:1"><h2 style="margin:0">${C.title} · esame orale</h2>
       <small class="muted">${C.course}</small></div></div>
-      <p class="muted" style="margin:14px 0 0">Studia una lezione alla volta: ogni lezione ha flashcard, esercizi e, dove ci sono le slide, domande d'esame, quiz e frasi da completare.</p></div>
+      <p class="muted" style="margin:14px 0 0">${M ? "Studia una lezione alla volta: ascolta la spiegazione, leggi il riassunto, poi allenati con frasi da completare, quiz e domande d'esame." : "Studia una lezione alla volta: ogni lezione ha flashcard, esercizi e, dove ci sono le slide, domande d'esame, quiz e frasi da completare."}</p></div>
     <div class="sec"><h3>Lezioni</h3></div>
     <div class="mods">${cards}</div>
     <div class="sec"><h3>Simulazione d'esame</h3></div>
@@ -81,6 +89,7 @@ function bioScrivi(pickB) {
 function bioLesson(a, b) {
   const aud = C.AUDIO && C.AUDIO[bioL], B = bioBase(), cloze = BIO_CLOZE.filter(bioOf), quiz = BIO_QUIZ.filter(bioOf), oral = BIO_ORAL.filter(bioOf), order = BIO_ORDER.filter(bioOf), slides = oral.length > 0;
   if (a === "ascolta" && aud) return bioListen();
+  if (a === "riassunto" && bioSum(bioL).length) return bioSummary();
   if (a === "lista") return bioList();
   if (a === "card") return bioCards(b);
   if (a === "articolo") return bioArticle();
@@ -91,6 +100,9 @@ function bioLesson(a, b) {
   if (a === "quiz") return bioQuiz(quiz);
   if (a === "orale") return bioOral(b, oral);
   if (a === "ordine") return bioOrder(order);
+  if (M && a === "termini") return runCloze("Scrivi il termine", shuffle(bioPool()).slice(0, 12).map(bioTermItem), BIO_OPT("termini"));
+  if (M && a === "errori") return runCloze("Ripassa gli errori", shuffle(bioWeak()).slice(0, 12).map(bioTermItem), BIO_OPT("errori"));
+  if (M && a === "test") return runCloze("Test misto · " + LN(bioL), shuffle(shuffle(bioPool()).slice(0, 6).map(bioTermItem).concat(shuffle(cloze).slice(0, 10).map(bioSlideItem))), BIO_OPT("test"));
   if (a === "test") {
     const items = shuffle(shuffle(bioPool().filter(bioWritable)).slice(0, slides ? 6 : 10).map(bioWriteItem)
       .concat(shuffle(bioPool().filter(v => isNoun(v) && bioPlural(v))).slice(0, slides ? 4 : 6).map(bioPlItem))
@@ -98,6 +110,33 @@ function bioLesson(a, b) {
     return runCloze("Test misto · " + LN(bioL), items, BIO_OPT("test"));
   }
   const pool = bioPool(), known = bioKnown(pool), due = bioDue(pool).length, weak = bioWeak().length;
+  if (M) return view(LN(bioL), `
+    <div class="card"><div class="row"><span class="chip lg" style="--c:${C.color}">${ic("book")}</span><div style="flex:1"><h2 style="margin:0">${LN(bioL)}</h2>
+      <small class="muted">${esc(LD(bioL))}</small></div></div>
+      <p class="muted" style="margin:12px 0 0">${pool.length} termini · ${known} consolidati${due ? ` · ${due} da ripassare` : ""} · ${oral.length} domande d'esame</p>
+      <div class="progress thin" style="margin-top:10px"><i style="width:${pool.length ? known / pool.length * 100 : 0}%"></i></div></div>
+    <div class="sec"><h3>Studia</h3></div>
+    <div class="mods">
+      ${aud ? mod(B + "/ascolta", "headphones", "Ascolta la lezione", `Spiegazione a voce · ${aud.length} parti · circa ${bioAudMin(aud)} min`, "#5e5ce6") : ""}
+      ${bioSum(bioL).length ? mod(B + "/riassunto", "book", "Riassunto", "I punti chiave della lezione", C.color) : ""}
+    </div>
+    <div class="sec"><h3>Esercizi</h3></div>
+    <div class="mods">
+      ${cloze.length ? mod(B + "/slide", "edit", "Completa le frasi", cloze.length + " frasi delle slide con lacune", "#30b06a") : ""}
+      ${quiz.length ? mod(B + "/quiz", "checksq", "Quiz", quiz.length + " domande a scelta multipla", "#0071e3") : ""}
+      ${oral.length ? mod(B + "/orale", "mic", "Domande d'esame", oral.length + " domande con risposta dalle slide", "#ff375f") : ""}
+      ${order.length ? mod(B + "/ordine", "grid", "Metti in ordine", order.map(o => o.t).join(" · "), "#e8590c") : ""}
+    </div>
+    ${pool.length ? `<div class="sec"><h3>Termini</h3></div>
+    <div class="mods">
+      ${mod(B + "/lista", "library", "Glossario", "Tutti i termini con la definizione", "#5e5ce6")}
+      ${mod(B + "/card/de", "layers", "Flashcard termine → definizione", "Leggi il termine, spiegalo a voce", "#0071e3")}
+      ${mod(B + "/card/it", "layers", "Flashcard definizione → termine", "Leggi la definizione, di' il termine", "#bf5af2")}
+      ${mod(B + "/termini", "pen", "Scrivi il termine", "Dalla definizione al termine giusto", "#0d9488")}
+      ${weak ? mod(B + "/errori", "refresh", "Ripassa gli errori", weak + " termini sbagliati di recente", "#ff375f") : ""}
+    </div>` : ""}
+    <div class="sec"><h3>Verifica</h3></div>
+    <div class="mods">${mod(B + "/test", "grad", "Test misto", "Frasi delle slide e termini", "#b8860b")}${mod(C.key + "/ia", "sparkles", "Esame orale con l'IA", "Il professore ti interroga", "#d6336c")}</div>`, { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
   view(LN(bioL), `
     <div class="card"><div class="row"><span class="chip lg" style="--c:${C.color}">${ic("book")}</span><div style="flex:1"><h2 style="margin:0">${LN(bioL)}</h2>
       <small class="muted">${esc(LD(bioL))}</small></div></div>
@@ -126,15 +165,18 @@ function bioLesson(a, b) {
     <div class="mods">${mod(B + "/test", "grad", "Test misto", slides ? "Vocabolario + slide, 16 frasi" : "Vocabolario, 16 frasi", "#b8860b")}${mod(C.key + "/ia", "sparkles", "Esame orale con l'IA", "Il professore ti interroga", "#d6336c")}</div>`, { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
 }
 
-// ===== Ascolta la lezione: spiegazione letta in tedesco e/o in italiano (audio registrato; se manca, voce del dispositivo) =====
-const bioAudMin = parts => Math.max(1, Math.round(parts.reduce((n, p) => n + p.de.split(" ").length + p.it.split(" ").length, 0) / 140));
-const AUD_MODES = ["Entrambe", "Tedesco", "Italiano"], AUD_RATES = ["0.8×", "1×", "1.2×"];
-function audVoice(lg) {
-  if (lg === "de") return mainVoice();
-  const vs = ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).filter(v => v.lang && v.lang.toLowerCase().startsWith("it"));
-  const sc = v => (/natural|neural|online|premium|enhanced/i.test(v.name) ? 10 : 0) + (/alice|federica|elsa|isabella|google/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : 0);
-  return vs.sort((a, b) => sc(b) - sc(a))[0] || null;
+// ===== Riassunto della lezione =====
+function bioSummary() {
+  view("Riassunto · " + LN(bioL), bioSum(bioL).map(x => `<div class="card"><div class="row"><h3 style="margin:0;flex:1">${esc(x.t)}</h3>${sayBtn(x.p.join(" ").replace(/\*\*/g, ""))}</div>
+      <div class="theory" style="margin-top:10px">${x.p.map(p => `<p>${md(p)}</p>`).join("")}</div>
+      ${(x.f || []).map(f => `<div class="formula">${md(f)}</div>`).join("")}</div>`).join("") +
+    `<div class="row"><button class="btn" data-go="${bioBase()}/slide">${ic("edit")} Completa le frasi</button><button class="btn ghost" data-go="${bioBase()}">Torna alla lezione</button></div>`,
+    { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
 }
+
+// ===== Ascolta la lezione: spiegazione letta in tedesco e/o in italiano (audio registrato; se manca, voce del dispositivo) =====
+const bioAudMin = parts => Math.max(1, Math.round(parts.reduce((n, p) => n + (p.de ? p.de.split(" ").length : 0) + p.it.split(" ").length, 0) / 140));
+const AUD_MODES = ["Entrambe", "Tedesco", "Italiano"], AUD_RATES = ["0.8×", "1×", "1.2×"];
 // Frasi brevi: su Chrome le frasi lunghe si interrompono, e la pausa riprende dalla frase corrente
 function audSplit(t) {
   const out = [];
@@ -156,13 +198,13 @@ function audKey(lg, t) {
 function bioListen() {
   const L = bioL, parts = C.AUDIO[L], has = "speechSynthesis" in window;
   const P = S.audioPref = Object.assign({ mode: AUD_MODES[0], rate: AUD_RATES[1] }, S.audioPref || {});
-  const sents = parts.map(p => ({ de: audSplit(p.de), it: audSplit(p.it) }));
+  const sents = parts.map(p => ({ de: M ? [] : audSplit(p.de), it: audSplit(p.it) }));
   const VO = typeof AUD_VOCE === "object" ? AUD_VOCE : {}, player = new Audio(), broken = new Set();
   const rec = c => { const k = audKey(c.lg, parts[c.i][c.lg]); return VO[k] && VO[k].length === sents[c.i][c.lg].length && !broken.has(k) ? k : null; };
   player.preload = "auto"; player.preservesPitch = true;
   let list = [], idx = 0, playing = false, gen = 0, lock = null, tm = null;
   const build = () => {
-    const langs = P.mode === AUD_MODES[1] ? ["de"] : P.mode === AUD_MODES[2] ? ["it"] : ["de", "it"];
+    const langs = M ? ["it"] : P.mode === AUD_MODES[1] ? ["de"] : P.mode === AUD_MODES[2] ? ["it"] : ["de", "it"];
     list = []; sents.forEach((x, i) => langs.forEach(lg => x[lg].forEach((s, j) => list.push({ i, lg, j, s }))));
   };
   const firstOf = i => Math.max(0, list.findIndex(c => c.i === i));
@@ -170,12 +212,12 @@ function bioListen() {
   view("Ascolta · " + LN(L), `
     <div class="card"><div class="row"><span class="chip lg" style="--c:#5e5ce6">${ic("headphones")}</span><div style="flex:1"><h2 style="margin:0">Ascolta la lezione</h2>
       <small class="muted">${esc(LN(L))} · ${esc(LD(L))}</small></div></div>
-      <p class="muted" style="margin:12px 0 0">Ogni parte viene spiegata prima in tedesco e poi in italiano, solo con i contenuti delle slide. Tocca il titolo di una parte per ascoltarla da lì. Tieni lo schermo acceso: a schermo bloccato la voce può fermarsi.</p>
-      <div class="aud-opts"><div><span class="tag">LINGUA</span>${seg("amode", AUD_MODES, P.mode)}</div><div><span class="tag">VELOCITÀ</span>${seg("arate", AUD_RATES, P.rate)}</div></div>
+      <p class="muted" style="margin:12px 0 0">${M ? "La lezione spiegata a voce, solo con i contenuti delle slide." : "Ogni parte viene spiegata prima in tedesco e poi in italiano, solo con i contenuti delle slide."} Tocca il titolo di una parte per ascoltarla da lì. Tieni lo schermo acceso: a schermo bloccato la voce può fermarsi.</p>
+      <div class="aud-opts">${M ? "" : `<div><span class="tag">LINGUA</span>${seg("amode", AUD_MODES, P.mode)}</div>`}<div><span class="tag">VELOCITÀ</span>${seg("arate", AUD_RATES, P.rate)}</div></div>
       <p class="muted" id="anote" style="margin:10px 0 0" hidden></p></div>
     ${parts.map((p, i) => `<div class="card aud-part" id="ap-${i}">
-      <button class="aud-h" data-ai="${i}"><span class="aud-n">${i + 1}</span><span style="flex:1;text-align:left"><b>${esc(p.tde)}</b><br><small class="muted">${esc(p.t)}</small></span>${ic("play")}</button>
-      <p class="aud-de">${span(i, "de")}</p><p class="aud-it muted">${span(i, "it")}</p></div>`).join("")}
+      <button class="aud-h" data-ai="${i}"><span class="aud-n">${i + 1}</span><span style="flex:1;text-align:left"><b>${esc(M ? p.t : p.tde)}</b>${M ? "" : `<br><small class="muted">${esc(p.t)}</small>`}</span>${ic("play")}</button>
+      ${M ? `<p class="aud-de">${span(i, "it")}</p>` : `<p class="aud-de">${span(i, "de")}</p><p class="aud-it muted">${span(i, "it")}</p>`}</div>`).join("")}
     <div class="aud-ctl">
       <div style="flex:1;min-width:0"><small class="muted aud-pos" id="apos"></small><div class="progress thin" style="margin-top:6px"><i id="abar" style="width:0"></i></div></div>
       <button class="iconbtn" id="aprev" aria-label="Parte precedente" title="Parte precedente">${ic("skipb")}</button>
@@ -184,7 +226,7 @@ function bioListen() {
       <button class="iconbtn" id="astop" aria-label="Stop" title="Stop">${ic("stop")}</button>
     </div>`, { crumb: C.title + " · " + LN(L), back: bioBase(), nav: C.key });
   const note = t => { const n = $("anote"); n.hidden = !t; n.textContent = t || ""; };
-  if (!has && !parts.every((p, i) => ["de", "it"].every(lg => rec({ i, lg })))) note("Questo browser non supporta la lettura ad alta voce. Usa Safari su iPhone o Chrome/Edge su PC.");
+  if (!has && !parts.every((p, i) => (M ? ["it"] : ["de", "it"]).every(lg => rec({ i, lg })))) note("Questo browser non supporta la lettura ad alta voce. Usa Safari su iPhone o Chrome/Edge su PC.");
   const wake = async on => {
     try { if (on && !lock && navigator.wakeLock) lock = await navigator.wakeLock.request("screen"); else if (!on && lock) { lock.release(); lock = null; } } catch { lock = null; }
   };
@@ -228,7 +270,7 @@ function bioListen() {
     if (!has) { idx++; return next(); }
     const g = gen, u = new SpeechSynthesisUtterance(c.s), v = audVoice(c.lg);
     u.lang = c.lg === "de" ? "de-DE" : "it-IT"; u.rate = parseFloat(P.rate) || 1; if (v) u.voice = v;
-    if (c.lg === "it" && !v && P.mode !== AUD_MODES[1]) note("Sul dispositivo non c'è una voce italiana: l'italiano potrebbe essere letto con un'altra voce. Su iPhone: Impostazioni › Accessibilità › Contenuto letto › Voci › Italiano.");
+    if (c.lg === "it" && !v && (M || P.mode !== AUD_MODES[1])) note("Sul dispositivo non c'è una voce italiana: l'italiano potrebbe essere letto con un'altra voce. Su iPhone: Impostazioni › Accessibilità › Contenuto letto › Voci › Italiano.");
     const go = () => {
       if (g !== gen) return;
       const n = list[idx + 1]; idx++;
@@ -248,7 +290,7 @@ function bioListen() {
   $("aprev").onclick = () => { const c = list[idx]; jump(c ? (idx - firstOf(c.i) > 2 ? c.i : c.i - 1) : 0); };
   $("anext").onclick = () => { const c = list[idx]; jump(c ? c.i + 1 : 0); };
   document.querySelectorAll("[data-ai]").forEach(b => b.onclick = () => { idx = firstOf(+b.dataset.ai); play(); });
-  bindSeg("amode", v => { const c = list[idx]; P.mode = v; save(); build(); idx = firstOf(c ? c.i : 0); $("amode").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); playing ? play() : ui(); });
+  if (!M) bindSeg("amode", v => { const c = list[idx]; P.mode = v; save(); build(); idx = firstOf(c ? c.i : 0); $("amode").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); playing ? play() : ui(); });
   bindSeg("arate", v => { P.rate = v; save(); $("arate").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); if (playing) play(); });
   cleanup.push(() => { halt(); wake(false); player.removeAttribute("src"); });
 }
@@ -259,9 +301,9 @@ function bioList() {
     const q = norm(bioQ), pool = bioPool().filter(v => !q || norm(v[0] + " " + v[2]).includes(q));
     const groups = LS().map(l => [l, pool.filter(v => v[3] === l)]).filter(g => g[1].length);
     $("bl").innerHTML = groups.map(([l, vs]) => `<div class="card"><h3 style="margin-top:0">${LN(l)} <small class="muted">· ${esc(LD(l))}</small></h3>
-      ${vs.map(v => { const st = bioSt(v[0]), pl = bioPlLabel(v); return `<div class="vocab"><div style="flex:1"><b>${esc(v[0])}</b>${pl ? ` <small class="muted">· Pl. ${esc(pl)}</small>` : ""}${st && st.box >= 3 ? ` <span class="badge ok">${ic("check")}</span>` : ""}<br><small>${esc(v[2])}</small></div>${sayBtn(v[0])}</div>`; }).join("")}</div>`).join("") || `<div class="card empty">${ic("search")}<p>Nessuna parola trovata.</p></div>`;
+      ${vs.map(v => { const st = bioSt(v[0]), pl = bioPlLabel(v); return `<div class="vocab"><div style="flex:1"><b>${esc(v[0])}</b>${pl ? ` <small class="muted">· Pl. ${esc(pl)}</small>` : ""}${st && st.box >= 3 ? ` <span class="badge ok">${ic("check")}</span>` : ""}<br><small>${esc(v[2])}</small></div>${sayBtn(v[0])}</div>`; }).join("")}</div>`).join("") || `<div class="card empty">${ic("search")}<p>${M ? "Nessun termine trovato." : "Nessuna parola trovata."}</p></div>`;
   };
-  view("Vocabolario · " + C.title, `<div class="card"><div class="search"><input class="answer" id="bq" placeholder="Cerca in tedesco o in italiano…" value="${esc(bioQ)}" autocomplete="off">${ic("search")}</div></div><div id="bl"></div>`, { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
+  view((M ? "Glossario · " : "Vocabolario · ") + C.title, `<div class="card"><div class="search"><input class="answer" id="bq" placeholder="${M ? "Cerca un termine…" : "Cerca in tedesco o in italiano…"}" value="${esc(bioQ)}" autocomplete="off">${ic("search")}</div></div><div id="bl"></div>`, { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
   $("bq").oninput = e => { bioQ = e.target.value; draw(); };
   draw();
 }
@@ -278,11 +320,11 @@ function bioCards(dir) {
     const v = cards[i], pl = bioPlLabel(v);
     const de = `${esc(v[0])}${pl ? `<br><small style="font-size:.9rem;opacity:.8">Pl. ${esc(pl)}</small>` : ""}`;
     view("Flashcard " + C.title, `${stepbar(i, cards.length)}
-      <div class="flash" id="fc"><div class="inner"><div class="face"><span class="tag">${itde ? "COME SI DICE IN TEDESCO?" : "CHE COSA SIGNIFICA?"}</span><div class="prompt" style="margin-top:10px;font-size:1.5rem">${itde ? esc(v[2]) : de}</div><small>${LN(v[3])}</small></div>
-        <div class="face back"><span class="tag" style="color:#fff;opacity:.8">${itde ? "TEDESCO" : "ITALIANO"}</span><div class="prompt" style="margin-top:10px;font-size:1.5rem">${itde ? de : esc(v[2])}</div><small>${itde ? esc(v[2]) : esc(v[0])}</small></div></div></div>
+      <div class="flash" id="fc"><div class="inner"><div class="face"><span class="tag">${M ? (itde ? "QUAL È IL TERMINE?" : "CHE COS'È?") : itde ? "COME SI DICE IN TEDESCO?" : "CHE COSA SIGNIFICA?"}</span><div class="prompt" style="margin-top:10px;font-size:1.5rem">${itde ? esc(v[2]) : de}</div><small>${LN(v[3])}</small></div>
+        <div class="face back"><span class="tag" style="color:#fff;opacity:.8">${M ? (itde ? "TERMINE" : "DEFINIZIONE") : itde ? "TEDESCO" : "ITALIANO"}</span><div class="prompt" style="margin-top:10px;font-size:1.5rem">${itde ? de : esc(v[2])}</div><small>${itde ? esc(v[2]) : esc(v[0])}</small></div></div></div>
       <div class="row" style="justify-content:center"><button class="btn ghost" data-say="${esc(v[0])}">${ic("volume")} Ascolta</button>
         <button class="btn danger" id="no">${ic("refresh")} Da ripassare</button><button class="btn" id="yes">${ic("check")} La so</button></div>
-      <p class="muted" style="text-align:center;margin-top:14px">${itde ? "Di' la parola ad alta voce con l'articolo, poi gira la carta." : "Pensa alla traduzione, poi gira la carta."}<br><span class="kbd">Spazio</span> gira · <span class="kbd">1</span> da ripassare · <span class="kbd">2</span> la so</p>`, { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
+      <p class="muted" style="text-align:center;margin-top:14px">${M ? "Rispondi ad alta voce, poi gira la carta." : itde ? "Di' la parola ad alta voce con l'articolo, poi gira la carta." : "Pensa alla traduzione, poi gira la carta."}<br><span class="kbd">Spazio</span> gira · <span class="kbd">1</span> da ripassare · <span class="kbd">2</span> la so</p>`, { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
     if (!itde) speak(v[0]);
     const fc = $("fc"); let flipped = false;
     const flip = () => { fc.classList.toggle("flip"); if (!flipped) { flipped = true; if (itde) speak(v[0]); } };
@@ -351,23 +393,27 @@ function bioQuiz(src) {
   draw();
 }
 
+// Risposta a una domanda d'esame: punti, e in italiano anche il discorso da fare a voce e il collegamento
+const bioAnswer = o => `${o.d ? `<span class="tag" style="display:block;margin-top:14px">SCALETTA</span>` : ""}<div class="theory" style="margin-top:12px">${o.a.map(p => `<div class="vocab"><span style="flex:1">${esc(p)}</span>${sayBtn(p)}</div>`).join("")}</div>
+  ${o.d ? `<div class="row" style="margin-top:16px"><span class="tag" style="flex:1">COME DIRLO A VOCE</span>${sayBtn(o.d)}</div><p class="theory" style="margin:6px 0 0">${esc(o.d)}</p>` : ""}
+  ${o.r ? `<div class="formula"><b>Collegamento</b> · ${esc(o.r)}</div>` : ""}`;
 function bioOral(mode, src) {
   if (mode !== "card") {
     return view("Domande d'esame", `
-      <p class="muted" style="margin:0 0 16px">Risposte modello prese solo dalle slide della ${LN(bioL)}. Leggi la domanda, rispondi ad alta voce in tedesco, poi apri la risposta e confronta.</p>
+      <p class="muted" style="margin:0 0 16px">${M ? "Ogni risposta ha una scaletta, il discorso da fare a voce e un collegamento a un altro tema, che all'esame alza il voto." : `Risposte modello prese solo dalle slide della ${LN(bioL)}.`} Leggi la domanda, rispondi ad alta voce${M ? "" : " in tedesco"}, poi apri la risposta e confronta.</p>
       <div class="row" style="margin-bottom:16px"><button class="btn" data-go="${bioBase()}/orale/card">${ic("mic")} Allenati con le carte</button></div>
-      ${src.map(o => `<details class="card acc"><summary><div style="flex:1"><h3 style="margin:0">${esc(o.q)}</h3><small class="muted">${esc(o.it)}</small></div>${ic("right")}</summary>
-        <div class="theory" style="margin-top:12px">${o.a.map(p => `<div class="vocab"><span style="flex:1">${esc(p)}</span>${sayBtn(p)}</div>`).join("")}</div></details>`).join("")}`,
+      ${src.map(o => `<details class="card acc"><summary><div style="flex:1"><h3 style="margin:0">${esc(o.q)}</h3><small class="muted">${esc(o.it || "")}</small></div>${ic("right")}</summary>
+        ${bioAnswer(o)}</details>`).join("")}`,
       { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
   }
   const cards = shuffle(src); let i = 0, known = 0;
   const draw = () => {
     if (i >= cards.length) { const xp = 5 + known * 3; addXP(xp); return finished("Domande completate", `${known} su ${cards.length} sapute`, xp, bioBase() + "/orale/card"); }
     const o = cards[i];
-    view("Domande d'esame", `${stepbar(i, cards.length)}<div class="card"><span class="tag">RISPONDI AD ALTA VOCE IN TEDESCO</span>
-      <div class="prompt" style="margin:12px 0 4px;font-size:1.35rem">${esc(o.q)}</div><p class="muted" style="margin:0">${esc(o.it)}</p>
+    view("Domande d'esame", `${stepbar(i, cards.length)}<div class="card"><span class="tag">RISPONDI AD ALTA VOCE${M ? "" : " IN TEDESCO"}</span>
+      <div class="prompt" style="margin:12px 0 4px;font-size:1.35rem">${esc(o.q)}</div><p class="muted" style="margin:0">${esc(o.it || "")}</p>
       <div class="row" style="margin-top:14px"><button class="btn ghost" data-say="${esc(o.q)}">${ic("volume")} Ascolta la domanda</button><button class="btn" id="show">${ic("eye")} Mostra la risposta</button></div>
-      <div id="ans" hidden><div class="theory" style="margin-top:14px">${o.a.map(p => `<div class="vocab"><span style="flex:1">${esc(p)}</span>${sayBtn(p)}</div>`).join("")}</div>
+      <div id="ans" hidden>${bioAnswer(o)}
       <div class="row" style="margin-top:14px"><button class="btn danger" id="no">${ic("refresh")} Da ripassare</button><button class="btn" id="yes">${ic("check")} La sapevo</button></div></div></div>`, { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
     speak(o.q);
     $("show").onclick = () => { $("ans").hidden = false; $("show").remove(); };
@@ -383,7 +429,7 @@ function bioOrder(src) {
     if (si >= sets.length) { addXP(score * 4); return finished(`${score} su ${sets.length}`, "Sequenze delle slide", score * 4, bioBase() + "/ordine"); }
     const set = sets[si], opts = shuffle(set.steps.map((s, k) => ({ s, k }))); let n = 0, errors = 0;
     view("Metti in ordine", `${stepbar(si, sets.length)}<div class="card"><span class="tag">TOCCA I PASSAGGI NELL'ORDINE GIUSTO</span>
-      <h2 style="margin:10px 0 2px">${esc(set.t)}</h2><p class="muted" style="margin:0 0 12px">${esc(set.it)}</p>
+      <h2 style="margin:10px 0 2px">${esc(set.t)}</h2><p class="muted" style="margin:0 0 12px">${esc(set.it || "")}</p>
       <ol id="done" class="theory" style="margin:0 0 12px"></ol>
       ${opts.map((o, j) => `<button class="opt" data-k="${o.k}"><span class="k">${j + 1}</span><span>${esc(o.s)}</span></button>`).join("")}
       <div id="fb" class="feedback"></div></div>`, { back: true, crumb: C.title + " · " + LN(bioL), nav: C.key });
@@ -407,17 +453,24 @@ function bioOrder(src) {
 // L'IA usa SOLO il materiale qui sotto (slide + vocabolario), mai conoscenze esterne.
 function bioSource(mode, L) {
   const ls = L ? [L] : LS();
-  const slides = ls.filter(bioHasSlides).map(l => `FOLIEN LEKTION ${l}:\n` + BIO_ORAL.filter(o => (o.L || 1) === l).map(o => `F: ${o.q}\nA: ${o.a.join(" ")}`).join("\n\n") + "\n" + BIO_CLOZE.filter(c => (c.L || 1) === l).map(c => c.s.replace(/\{([^}|]+)[^}]*\}/g, "$1")).join("\n")).join("\n\n");
-  const voc = ls.map(l => `WORTSCHATZ Lektion ${l} (${LD(l)}):\n` + BIO_VOC.filter(v => v[3] === l).map(v => `${v[0]}${v[1] && v[1] !== "–" ? " (Pl. " + v[1] + ")" : ""} = ${v[2]}`).join("; ")).join("\n\n");
+  const slides = ls.filter(bioHasSlides).map(l => `${M ? "SLIDE " + LN(l) : "FOLIEN LEKTION " + l}:\n` + BIO_ORAL.filter(o => (o.L || 1) === l).map(o => `${M ? "D" : "F"}: ${o.q}\n${M ? "R" : "A"}: ${o.a.join(" ")}${o.r ? " Collegamento: " + o.r : ""}`).join("\n\n") + "\n" + BIO_CLOZE.filter(c => (c.L || 1) === l).map(c => c.s.replace(/\{([^}|]+)[^}]*\}/g, "$1")).join("\n") + bioSum(l).map(x => `\n${x.t}: ${x.p.concat(x.f || []).join(" ").replace(/\*\*/g, "")}`).join("")).join("\n\n");
+  const voc = ls.map(l => `${M ? "TERMINI " + LN(l) : "WORTSCHATZ Lektion " + l} (${LD(l)}):\n` + BIO_VOC.filter(v => v[3] === l).map(v => `${v[0]}${v[1] && v[1] !== "–" ? " (Pl. " + v[1] + ")" : ""} = ${v[2]}`).join("; ")).join("\n\n");
   return mode === "voc" || !slides ? voc : `${slides}\n\n${voc}`;
 }
-const BIO_AI_SYS = (mode, L) => `Du bist Prüfer in der mündlichen Prüfung ${C.exam}. Die Prüfung ist auf Deutsch; die Studentin ist Italienerin (Deutsch B1-B2).
+const BIO_AI_SYS = (mode, L) => M ? `Sei il professore che interroga all'esame orale ${C.exam}. L'esame è in italiano.
+REGOLA RIGIDA: usa ESCLUSIVAMENTE il materiale del corso qui sotto. NON aggiungere fatti, esempi, formule, definizioni o termini che non ci sono. Valuta il contenuto solo in base al materiale.
+${mode === "voc" ? "Fai domande solo sui termini del glossario: definizione di un termine, oppure termine a partire dalla definizione." : "Fai domande come in un vero esame orale sui contenuti delle slide (definizioni, leggi, formule, unità di misura, esempi, esperimenti, solo se presenti nel materiale)."}
+Scrivi tutto in italiano. Rispondi solo con JSON valido, senza Markdown.
+${C.rubric || ""}
+
+${bioSource(mode, L)}` : `Du bist Prüfer in der mündlichen Prüfung ${C.exam}. Die Prüfung ist auf Deutsch; die Studentin ist Italienerin (Deutsch B1-B2).
 STRENGE REGEL: Verwende AUSSCHLIESSLICH das folgende Kursmaterial. Füge KEINE Fakten, Beispiele, Definitionen oder Fachbegriffe hinzu, die nicht im Material stehen. Bewerte den Inhalt nur danach, was im Material steht.
 ${mode === "voc" ? "Stelle nur Fragen zum Wortschatz: deutsches Wort mit Artikel und Plural nennen, Übersetzung, Begriffe einer Lektion aufzählen oder in einem Satz verwenden. Keine inhaltlichen Erklärungen, die nicht im Material stehen." : "Stelle Fragen wie in einer echten mündlichen Prüfung zu den Inhalten der Folien (Definitionen, Ursachen, Folgen, Beispiele, Experiment, Methode) und nutze den Wortschatz."}
 Erklärungen und Bewertungen für die Studentin auf Italienisch; Fragen, Musterantworten und Korrekturen auf Deutsch. Antworte nur mit gültigem JSON ohne Markdown.
 
 ${bioSource(mode, L)}`;
 
+const BAM = M ? ["Slide + termini", "Solo termini"] : ["Slide + vocabolario", "Solo vocabolario"];
 let bioAI = { mode: "slide", L: 0, turns: [], cur: null, busy: false };
 async function bioAINext(follow) {
   const asked = bioAI.turns.map(t => t.q).join(" | ");
@@ -425,7 +478,8 @@ async function bioAINext(follow) {
   try {
     if (follow) bioAI.cur = { q: follow, it: "" };
     else {
-      const r = await gemini(`Stelle die nächste Prüfungsfrage. Wiederhole keine dieser bereits gestellten Fragen: ${asked || "(keine)"}.
+      const r = await gemini(M ? `Fai la prossima domanda d'esame. Non ripetere nessuna di queste domande già fatte: ${asked || "(nessuna)"}.
+JSON: {"frage": "domanda in italiano", "thema": "argomento in breve"}` : `Stelle die nächste Prüfungsfrage. Wiederhole keine dieser bereits gestellten Fragen: ${asked || "(keine)"}.
 JSON: {"frage": "Frage auf Deutsch", "frage_it": "traduzione italiana", "thema": "Thema kurz"}`, BIO_AI_SYS(bioAI.mode, bioAI.L), true, false, 1);
       bioAI.cur = { q: String(r.frage || ""), it: String(r.frage_it || ""), t: String(r.thema || "") };
     }
@@ -435,7 +489,10 @@ JSON: {"frage": "Frage auf Deutsch", "frage_it": "traduzione italiana", "thema":
 async function bioAICheck(answer) {
   const q = bioAI.cur; bioAI.busy = true; bioAIView(answer);
   try {
-    const r = await gemini(`Frage: ${q.q}
+    const r = await gemini(M ? `Domanda: ${q.q}
+Risposta dello studente (forse dettata a voce, ignora la punteggiatura mancante): ${answer}
+Valuta in modo severo ma giusto, solo in base al materiale del corso.
+JSON: {"note": numero 0-10 (contenuto e chiarezza dell'esposizione), "inhalt_it": "cosa è giusto, cosa manca o è sbagliato rispetto alle slide, un consiglio su come esporlo meglio e un collegamento possibile (3-5 frasi)", "fehler": [{"falsch": "termine o affermazione imprecisa", "richtig": "versione corretta", "warum_it": "spiegazione breve"}], "musterantwort": "risposta modello in italiano, 3-5 frasi, solo con contenuti del materiale", "nachfrage": "una breve domanda di approfondimento sullo stesso argomento, oppure vuoto"}` : `Frage: ${q.q}
 Antwort der Studentin (evtl. per Spracherkennung diktiert, ignoriere daher fehlende Satzzeichen): ${answer}
 Bewerte streng, aber fair, nur anhand des Kursmaterials.
 JSON: {"note": Zahl 0-10 (Inhalt und Sprache zusammen), "inhalt_it": "cosa è giusto, cosa manca o è sbagliato rispetto alle slide (in italiano, 2-4 frasi)", "fehler": [{"falsch": "...", "richtig": "...", "warum_it": "spiegazione breve"}], "musterantwort": "Musterantwort auf Deutsch, 3-5 Sätze, nur mit Inhalten aus dem Material", "nachfrage": "eine kurze Nachfrage des Prüfers auf Deutsch zum selben Thema oder leer"}`, BIO_AI_SYS(bioAI.mode, bioAI.L), true, true, 0.3);
@@ -450,14 +507,14 @@ function bioAIView(draft) {
     <p class="muted" style="margin:10px 0 0"><b>La tua risposta:</b> ${esc(t.a)}</p>
     <div class="row" style="margin-top:12px"><span class="badge ${t.ev.note >= 6 ? "ok" : ""}">Voto ${t.ev.note}/10</span></div>
     <p class="theory" style="margin:10px 0 0">${md(t.ev.inhalt)}</p>
-    ${t.ev.fehler.length ? `<h4 style="margin:14px 0 6px">Errori di lingua</h4>${t.ev.fehler.map(f => `<div class="vocab"><div style="flex:1"><s class="muted">${esc(f.falsch)}</s> → <b>${esc(f.richtig)}</b><br><small class="muted">${esc(f.warum_it)}</small></div></div>`).join("")}` : ""}
+    ${t.ev.fehler.length ? `<h4 style="margin:14px 0 6px">${M ? "Da correggere" : "Errori di lingua"}</h4>${t.ev.fehler.map(f => `<div class="vocab"><div style="flex:1"><s class="muted">${esc(f.falsch)}</s> → <b>${esc(f.richtig)}</b><br><small class="muted">${esc(f.warum_it)}</small></div></div>`).join("")}` : ""}
     ${t.ev.muster ? `<h4 style="margin:14px 0 6px">Risposta modello</h4><div class="vocab"><span style="flex:1">${esc(t.ev.muster)}</span>${sayBtn(t.ev.muster)}</div>` : ""}</div>`;
   let body;
   if (!bioAI.cur && !turns.length && !bioAI.busy) {
     body = `<div class="card"><h2 style="margin-top:0">Simulazione d'esame orale</h2>
-      <p class="muted">L'IA fa la parte del professore: ti fa una domanda, tu rispondi a voce o per iscritto in tedesco, e lei ti corregge contenuto e lingua. Usa solo le slide e il vocabolario del corso, niente di esterno. Scegli una lezione o tutte; per le lezioni senza slide chiede solo il vocabolario.</p>
+      <p class="muted">L'IA fa la parte del professore: ti fa una domanda, ${M ? "tu rispondi a voce o per iscritto, e lei ti corregge contenuto ed esposizione. Il voto su 10 è il doppio dei punti del professore (da 1 a 5). Usa solo le slide del corso, niente di esterno. Scegli una lezione o tutte." : "tu rispondi a voce o per iscritto in tedesco, e lei ti corregge contenuto e lingua. Usa solo le slide e il vocabolario del corso, niente di esterno. Scegli una lezione o tutte; per le lezioni senza slide chiede solo il vocabolario."}</p>
       <div class="row" style="margin-top:8px">${seg("bal", ["Tutte"].concat(LS().map(l => "L" + l)), bioAI.L ? "L" + bioAI.L : "Tutte")}</div>
-      <div class="row" style="margin-top:8px">${seg("bam", ["Slide + vocabolario", "Solo vocabolario"], bioAI.mode === "voc" ? "Solo vocabolario" : "Slide + vocabolario")}</div>
+      <div class="row" style="margin-top:8px">${seg("bam", BAM, bioAI.mode === "voc" ? BAM[1] : BAM[0])}</div>
       <div class="row" style="margin-top:16px"><button class="btn lg" id="start">${ic("play")} Inizia l'esame</button></div></div>`;
   } else {
     body = `${avg ? `<div class="row" style="margin-bottom:12px"><span class="tag">${turns.length} domande · media ${avg}/10</span><span class="spacer"></span><button class="btn ghost" id="restart">${ic("refresh")} Ricomincia</button></div>` : ""}
@@ -466,7 +523,7 @@ function bioAIView(draft) {
       ${bioAI.cur ? `<div class="card"><span class="tag">IL PROFESSORE CHIEDE${bioAI.cur.t ? " · " + esc(bioAI.cur.t.toUpperCase()) : ""}</span>
         <div class="prompt" style="margin:10px 0 4px;font-size:1.3rem">${esc(bioAI.cur.q)}</div>${bioAI.cur.it ? `<small class="muted">${esc(bioAI.cur.it)}</small>` : ""}
         <div class="row" style="margin-top:10px"><button class="btn ghost" data-say="${esc(bioAI.cur.q)}">${ic("volume")} Riascolta</button></div>
-        <textarea class="answer" id="msg" rows="5" style="margin-top:12px" placeholder="Rispondi in tedesco, a voce o scrivendo…">${esc(draft || "")}</textarea>
+        <textarea class="answer" id="msg" rows="5" style="margin-top:12px" placeholder="Rispondi${M ? "" : " in tedesco"}, a voce o scrivendo…">${esc(draft || "")}</textarea>
         <div class="row" style="margin-top:10px"><button class="btn" id="mic">${ic("mic")} Parla</button><span class="spacer"></span><button class="btn ghost" id="skip">Salta</button><button class="btn" id="send" ${bioAI.busy ? "disabled" : ""}>${ic("send")} ${bioAI.busy ? "Correggo…" : "Invia la risposta"}</button></div><small class="muted" id="mhint"></small></div>`
       : bioAI.busy ? `<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div><small class="muted">Il professore sta pensando…</small></div>`
       : `<div class="row">${last && last.ev.nach ? `<button class="btn" id="follow">${ic("chat")} Rispondi alla domanda di approfondimento</button>` : ""}<button class="btn ${last && last.ev.nach ? "ghost" : ""}" id="next">${ic("right")} Nuova domanda</button></div>
@@ -474,7 +531,7 @@ function bioAIView(draft) {
   }
   view("Esame orale con l'IA", body, { back: true, crumb: C.title, nav: C.key, keepScroll: !!bioAI.cur });
   bindSeg("bal", v => { bioAI.L = v === "Tutte" ? 0 : +v.slice(1); bioAIView(); });
-  bindSeg("bam", v => { bioAI.mode = v === "Solo vocabolario" ? "voc" : "slide"; bioAIView(); });
+  bindSeg("bam", v => { bioAI.mode = v === BAM[1] ? "voc" : "slide"; bioAIView(); });
   if ($("start")) $("start").onclick = () => bioAINext();
   if ($("restart")) $("restart").onclick = () => { bioAI = { mode: bioAI.mode, L: bioAI.L, turns: [], cur: null, busy: false }; bioAIView(); };
   if ($("next")) $("next").onclick = () => bioAINext();
