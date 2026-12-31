@@ -394,3 +394,5 @@ details.acc[open]>summary svg.i{transform:rotate(90deg)}
 .sx-why .sx-cat{font-size:.72rem;font-weight:700;color:var(--c);text-transform:uppercase;letter-spacing:.03em}
 .sx-why s{color:var(--muted)} .sx-why small{display:block;color:var(--ink2);font-size:.9rem;margin-top:2px;line-height:1.5}
 @media (max-width:560px){.sx-line{flex-direction:column;gap:2px}.sx-line .lbl{width:auto}}
+/* Riassunto: formule */
+.formula{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);font-size:1.05rem;line-height:1.6;overflow-wrap:anywhere}

@@ -56,6 +56,7 @@ const dueWords = () => allVocab().filter(w => { const s = S.words[w.de]; return 
 
 // ============================================================ ICONE (stile Lucide, ISC)
 const ICONS = {
+  atom: '<circle cx="12" cy="12" r="1.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(120 12 12)"/>',
   home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
   book: '<path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5"/><path d="M20 19v3H6.5A2.5 2.5 0 0 1 4 19.5"/>',
   library: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
@@ -123,12 +124,23 @@ function loadVoices() {
 }
 if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 const mainVoice = () => deVoices.find(v => v.name === S.voice) || deVoices[0] || null;
+// Voce del dispositivo per lingua (la usa anche «Ascolta la lezione»)
+function audVoice(lg) {
+  if (lg === "de") return mainVoice();
+  const vs = ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).filter(v => v.lang && v.lang.toLowerCase().startsWith("it"));
+  const sc = v => (/natural|neural|online|premium|enhanced/i.test(v.name) ? 10 : 0) + (/alice|federica|elsa|isabella|google/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : 0);
+  return vs.sort((a, b) => sc(b) - sc(a))[0] || null;
+}
+// Lingua della pagina aperta per voce e microfono: "it" nelle materie in italiano (la imposta route)
+let pageLang = "de";
+const IT_PAGES = ["fisica"], PRAISE_DE = PRAISE.slice(), PRAISE_IT = ["Esatto!", "Ottimo!", "Perfetto!", "Molto bene!", "Proprio così!"];
 function speak(text, rate, opt = {}) {
   if (!("speechSynthesis" in window) || !text) return;
   if (!opt.queue) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(String(text).replace(/_{2,}|\*\*/g, " "));
-  u.lang = "de-DE"; u.rate = rate || S.rate; u.pitch = opt.pitch || 1;
-  const v = opt.voice || mainVoice(); if (v) u.voice = v;
+  const it = pageLang === "it";
+  u.lang = it ? "it-IT" : "de-DE"; u.rate = rate || S.rate; u.pitch = opt.pitch || 1;
+  const v = opt.voice || (it ? audVoice("it") : mainVoice()); if (v) u.voice = v;
   if (opt.onend) u.onend = opt.onend;
   speechSynthesis.speak(u);
 }
@@ -146,7 +158,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function listen(onResult, onEnd, opt = {}) {
   if (!SR) { toast("Riconoscimento vocale non disponibile qui: usa Chrome/Edge su PC o Safari su iPhone."); onEnd && onEnd(); return null; }
   const r = new SR();
-  r.lang = "de-DE"; r.interimResults = !!opt.interim; r.continuous = !!opt.continuous; r.maxAlternatives = 3;
+  r.lang = pageLang === "it" ? "it-IT" : "de-DE"; r.interimResults = !!opt.interim; r.continuous = !!opt.continuous; r.maxAlternatives = 3;
   r.onresult = e => {
     if (opt.continuous) { let fin = "", int = ""; for (const res of e.results) (res.isFinal ? (fin += res[0].transcript + " ") : (int += res[0].transcript)); onResult([fin.trim(), int]); }
     else onResult([...e.results[0]].map(a => a.transcript));
@@ -262,7 +274,7 @@ function applyTheme() {
   r.style.setProperty("--hero", `linear-gradient(135deg, color-mix(in srgb, ${th.c} 55%, #000) 0%, ${th.c} 45%, ${th.c2} 100%)`);
 }
 const NAV = [
-  ["Studio", [["", "home", "Oggi"], ["lezioni", "book", "Lezioni"], ["dizionario", "library", "Vocabolario"], ["pratica", "layers", "Esercizi"], ["scrittura", "edit", "Scrittura"], ["dettato", "pen", "Dettato"], ["biologia", "lightbulb", "Biologia"], ["bewegung", "target", "Bewegung"]]],
+  ["Studio", [["", "home", "Oggi"], ["lezioni", "book", "Lezioni"], ["dizionario", "library", "Vocabolario"], ["pratica", "layers", "Esercizi"], ["scrittura", "edit", "Scrittura"], ["dettato", "pen", "Dettato"], ["biologia", "lightbulb", "Biologia"], ["bewegung", "target", "Bewegung"], ["fisica", "atom", "Fisica"]]],
   ["Intelligenza artificiale", [["tutor", "chat", "Tutor IA"], ["lab", "sparkles", "Allenamento IA"]]],
   ["Esame", [["unibz", "landmark", "Esame B2 unibz"], ["esame", "grad", "Simulazioni Goethe"]]],
   ["Tu", [["progressi", "chart", "Progressi"], ["premi", "trophy", "Premi e traguardi"], ["impostazioni", "settings", "Impostazioni"]]]
@@ -285,9 +297,11 @@ function renderChrome() {
 function route() {
   const [p, a, b, c] = location.hash.slice(1).split("/").map(decodeURIComponent);
   if ("speechSynthesis" in window) speechSynthesis.cancel();
+  pageLang = IT_PAGES.includes(p) ? "it" : "de";
+  PRAISE.splice(0, PRAISE.length, ...(pageLang === "it" ? PRAISE_IT : PRAISE_DE));
   const R = { lezioni: lessonsList, lezione: () => lesson(a), dizionario: () => dictionary(a), pratica: practice, flash: () => flashcards(a), quiz: () => quiz(a),
     memory: () => memory(a), scrivi: () => scrivi(a, b, c), dettato: () => dictation(a, b), ascolto: listening, parla: () => speaking(a), dialoghi: dialoguesList, dialogo: () => dialogue(a),
-    tutor, lab: () => lab(a), prep: () => prepHub(a, b), verbi: () => b2Hub(a), partizip: () => p2Hub(a, b), casi: () => casiHub(a), dativ: () => dvHub(a), preposizioni: () => preposHub(a), connettori: () => konnHub(a), scrittura: () => sxHub(a, b), biologia: () => bioHub(a, b, c), bewegung: () => bwHub(a, b, c), unibz: () => uzHub(a, b), esame: () => exam(a, b), progressi: progress, premi: rewards, impostazioni: settings };
+    tutor, lab: () => lab(a), prep: () => prepHub(a, b), verbi: () => b2Hub(a), partizip: () => p2Hub(a, b), casi: () => casiHub(a), dativ: () => dvHub(a), preposizioni: () => preposHub(a), connettori: () => konnHub(a), scrittura: () => sxHub(a, b), biologia: () => bioHub(a, b, c), bewegung: () => bwHub(a, b, c), fisica: () => fisHub(a, b, c), unibz: () => uzHub(a, b), esame: () => exam(a, b), progressi: progress, premi: rewards, impostazioni: settings };
   (R[p] || home)();
 }
 
@@ -353,6 +367,7 @@ function home() {
       ${mod("dettato", "pen", "Dettato", "Parole, frasi e testi completi", "#e8590c")}
       ${mod("biologia", "lightbulb", "Biologia · esame orale", "Una lezione alla volta: flashcard, domande, esercizi", "#30b06a")}
       ${mod("bewegung", "target", "Bewegung · esame orale", "Pedagogia e didattica del movimento, una lezione alla volta", "#e8590c")}
+      ${mod("fisica", "atom", "Fisica · esame in italiano", "Lezioni da ascoltare, riassunti, esercizi", "#0071e3")}
     </div>
     <div class="sec"><h3>Con l'intelligenza artificiale</h3></div>
     <div class="mods">
@@ -882,7 +897,7 @@ function runDictation(title, items, full) {
 function resultCard(title, sub, xp, again) {
   return `<div class="card result"><span class="chip lg" style="--c:#30b06a">${ic("check")}</span><h2>${esc(title)}</h2><p class="muted">${esc(sub)}</p>
     ${xp ? `<span class="badge amber" style="font-size:.9rem;padding:6px 14px">${ic("star")} +${xp} punti</span>` : ""}
-    <p class="quote" style="margin-top:22px;font-size:1rem">„${esc(pick(QUOTES)[0])}“</p>
+    <p class="quote" style="margin-top:22px;font-size:1rem">${pageLang === "it" ? `«${esc(pick(QUOTES)[1])}»` : `„${esc(pick(QUOTES)[0])}“`}</p>
     <div class="row" style="justify-content:center;margin-top:18px">${again ? `<button class="btn" data-go="${again}">${ic("refresh")} Ancora</button>` : ""}<button class="btn ghost" data-go="">Torna a Oggi</button></div></div>`;
 }
 function finished(title, sub, xp, again) { view("Completato", resultCard(title, sub, xp, again), { back: true }); speak(pick(PRAISE)); if (xp >= 15) confetti(); }
