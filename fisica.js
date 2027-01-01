@@ -346,7 +346,7 @@ const FIS_AUDIO = {
 };
 
 const fisHub = makeSubject({
-  key: "fisica", store: "fis", mono: true, title: "Fisica", color: "#0071e3", icon: "atom",
+  key: "fisica", store: "fis", mono: true, voce: "giovanni", title: "Fisica", color: "#0071e3", icon: "atom",
   course: "Elementi di base della fisica per la sua didattica · Prof. Corni · solo i contenuti delle slide",
   exam: "«Elementi di base della fisica per la sua didattica» (prof. Federico Corni, Università di Bolzano, Didattica delle scienze naturali)",
   VOC: FIS_VOC, LESSONS: FIS_LESSONS, CLOZE: FIS_CLOZE, QUIZ: FIS_QUIZ, ORAL: FIS_ORAL, ORDER: FIS_ORDER, SUM: FIS_SUM, AUDIO: FIS_AUDIO,
