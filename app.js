@@ -134,7 +134,25 @@ function audVoice(lg) {
 // Lingua della pagina aperta per voce e microfono: "it" nelle materie in italiano (la imposta route)
 let pageLang = "de";
 const IT_PAGES = ["fisica"], PRAISE_DE = PRAISE.slice(), PRAISE_IT = ["Esatto!", "Ottimo!", "Perfetto!", "Molto bene!", "Proprio così!"];
+// Letture registrate (solo materie con «voce»): testo → file e secondi di inizio e fine. Se manca la registrazione legge il dispositivo.
+const REC_SAY = new Map(), recPlayer = new Audio();
+let recNow = null;
+function recStop() { const t = recNow && recNow.text; recNow = null; recPlayer.pause(); return t; }
+function recSay(text, fail) {
+  const r = recNow = Object.assign({ text }, REC_SAY.get(text)), src = "voce/" + r.k + ".mp3", mine = () => recNow === r;
+  const start = () => { if (!mine()) return; recPlayer.currentTime = r.from; recPlayer.playbackRate = parseFloat((S.audioPref || {}).rate) || 1; };
+  recPlayer.preservesPitch = true;
+  recPlayer.ontimeupdate = () => { if (mine() && r.to && recPlayer.currentTime >= r.to - .2) recStop(); };
+  recPlayer.onended = () => { if (mine()) recNow = null; };
+  const ko = () => { if (mine()) { recNow = null; REC_SAY.delete(text); fail(); } };
+  recPlayer.onerror = ko;
+  if (recPlayer.getAttribute("src") === src && recPlayer.readyState) start();
+  else { recPlayer.onloadedmetadata = start; recPlayer.src = src; }
+  const p = recPlayer.play(); if (p) p.catch(e => { if (e.name !== "AbortError" && e.name !== "NotAllowedError") ko(); });
+}
 function speak(text, rate, opt = {}) {
+  recStop();
+  if (pageLang === "it" && !opt.queue && REC_SAY.has(text)) { if ("speechSynthesis" in window) speechSynthesis.cancel(); return recSay(text, () => speak(text, rate, opt)); }
   if (!("speechSynthesis" in window) || !text) return;
   if (!opt.queue) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(String(text).replace(/_{2,}|\*\*/g, " "));
@@ -257,7 +275,7 @@ const seg = (id, vals, cur) => `<div class="seg" id="${id}">${vals.map(v => `<bu
 function bindSeg(id, fn) { const el = $(id); if (el) el.querySelectorAll("button").forEach(b => b.onclick = () => fn(b.dataset.v)); }
 
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-say]"); if (b) { e.preventDefault(); speak(b.dataset.say, b.dataset.rate ? +b.dataset.rate : undefined); }
+  const b = e.target.closest("[data-say]"); if (b) { e.preventDefault(); if (recNow && recStop() === b.dataset.say) return; speak(b.dataset.say, b.dataset.rate ? +b.dataset.rate : undefined); }
   const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); go(g.dataset.go); }
 });
 $("back").onclick = () => history.length > 1 ? history.back() : go("");
@@ -296,6 +314,7 @@ function renderChrome() {
 // ============================================================ ROUTER
 function route() {
   const [p, a, b, c] = location.hash.slice(1).split("/").map(decodeURIComponent);
+  recStop();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   pageLang = IT_PAGES.includes(p) ? "it" : "de";
   PRAISE.splice(0, PRAISE.length, ...(pageLang === "it" ? PRAISE_IT : PRAISE_DE));

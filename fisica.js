@@ -296,7 +296,7 @@ const FIS_SUM = {
     { t: "La storia della pioggia", p: ["La pioggia è tema di una storia perché è **potente**: provoca conseguenze su altro.", "**Intensità**: «prima dolcemente, poi sempre più forte», «piovve a dirotto».", "**Estensione**: «su gran parte della valle», «certe zone non le toccava nemmeno»."] },
     { t: "Lo schema della scala", p: ["L'**intensità** è l'aspetto che i sensi percepiscono più direttamente. La pensiamo con lo schema della **scala**; con la **verticalità** diventa una scala verticale. La **tensione** è una differenza di intensità."],
       f: ["**Fuoco** · fumigante, acceso appena, acceso, ardente", "**Pioggia** · nebbiolina, pioggia leggera, pioggia, pioggia torrenziale", "**Vento, scala di Beaufort** · da 0 (calma) a 12 (uragano, oltre 118 km/h)"] },
-    { t: "Potenza e causalità", p: ["Più una forza è **intensa** o **estesa**, più può «**muovere**», cioè far cambiare qualcos'altro. La slide chiede che cosa succede alla potenza se una delle due raddoppia o si dimezza e lascia la risposta aperta: dalla regola si ricava che la potenza **cresce o cala** con loro.", "La potenza nasce dalla nostra esperienza di **causalità**: un processo ne guida un altro e si formano **catene**."],
+    { t: "Potenza e causalità", p: ["Più una forza è **intensa** o **estesa**, più può «**muovere**», cioè far cambiare qualcos'altro. Se una delle due raddoppia, la potenza **raddoppia**; se raddoppiano entrambe, diventa **quattro volte** maggiore. Se si dimezzano, vale il contrario.", "La potenza nasce dalla nostra esperienza di **causalità**: un processo ne guida un altro e si formano **catene**."],
       f: ["Luce del Sole → calore → aria calda e gravità → vento → movimento di una barca a vela"] }
   ],
   6: [
@@ -346,7 +346,7 @@ const FIS_AUDIO = {
 };
 
 const fisHub = makeSubject({
-  key: "fisica", store: "fis", mono: true, title: "Fisica", color: "#0071e3", icon: "atom",
+  key: "fisica", store: "fis", mono: true, voce: "giovanni", title: "Fisica", color: "#0071e3", icon: "atom",
   course: "Elementi di base della fisica per la sua didattica · Prof. Corni · solo i contenuti delle slide",
   exam: "«Elementi di base della fisica per la sua didattica» (prof. Federico Corni, Università di Bolzano, Didattica delle scienze naturali)",
   VOC: FIS_VOC, LESSONS: FIS_LESSONS, CLOZE: FIS_CLOZE, QUIZ: FIS_QUIZ, ORAL: FIS_ORAL, ORDER: FIS_ORDER, SUM: FIS_SUM, AUDIO: FIS_AUDIO,
