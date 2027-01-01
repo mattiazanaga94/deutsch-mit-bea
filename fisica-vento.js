@@ -49,7 +49,7 @@ FIS_SUM[1].push(
     "Storia tradizionale **Penobscot**. Il vento impedisce a **Gluscabi** di cacciare le anatre. Lui sale sulla montagna, inganna **Wuchowsen**, l'Aquila del Vento, le lega le ali e la fa cadere in un crepaccio.",
     "Senza vento l'aria è **calda e immobile** e l'acqua è **sporca**. La nonna gli spiega l'errore e lui libera l'Aquila. Da allora **a volte c'è vento, a volte è fermo**."],
     f: ["**Aria** · il vento la mantiene fresca e pulita", "**Pioggia** · il vento porta le nuvole", "**Acque** · il vento le muove e le mantiene fresche e dolci"] },
-  { t: "La storia letta come Forza della Natura", p: ["Questa analisi non è nelle slide: applica gli aspetti che il professore usa per la pioggia e il freddo."],
+  { t: "La storia letta come Forza della Natura", p: ["Questa analisi non è nelle slide: applica gli aspetti che il professore usa per la pioggia e il freddo. Quello che è emerso in aula sulla storia è nelle **lezioni 3-4**."],
     f: ["**Agente** · l'Aquila del Vento", "**Intensità** · salendo: via i mocassini, poi i vestiti, poi i capelli", "**Estensione** · dalla montagna, per colline, valli e campi, fino alla baia", "**Potenza** · spinge la canoa, porta le nuvole, muove le acque", "**Polarità** · vento e calma"] }
 );
 
